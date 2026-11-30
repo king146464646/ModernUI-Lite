@@ -100,6 +100,13 @@ public class PreferencesFragment extends Fragment {
     // does not jump back to the first page.
     private int mCurrentPage;
 
+    // Scroll position of each page, indexed by page position. Kept across
+    // view recreation so that the page does not jump back to the top. The
+    // density is stored too, because a window resize may change the GUI scale
+    // and therefore the pixel size of the same dp offset.
+    private final int[] mScrollPositions = new int[5];
+    private final float[] mScrollDensities = new float[5];
+
     @Nullable
     private ViewPager mPager;
 
@@ -256,6 +263,28 @@ public class PreferencesFragment extends Fragment {
             //sv.setBottomEdgeEffectBlendMode(BlendMode.SRC_OVER);
 
             container.addView(sv);
+
+            // Remember the scroll position for each page, and restore it after
+            // the first layout when this view is recreated (e.g. when the
+            // window is maximized or restored).
+            sv.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                mScrollPositions[position] = scrollY;
+                mScrollDensities[position] = context.getResources().getDisplayMetrics().density;
+            });
+            final int scrollY = mScrollPositions[position];
+            if (scrollY != 0) {
+                final float oldDensity = mScrollDensities[position];
+                OneShotPreDrawListener.add(sv, () -> {
+                    if (sv.getChildCount() > 0) {
+                        float newDensity = context.getResources().getDisplayMetrics().density;
+                        int y = oldDensity > 0
+                                ? Math.round(scrollY * newDensity / oldDensity)
+                                : scrollY;
+                        int max = Math.max(0, sv.getChildAt(0).getHeight() - sv.getHeight());
+                        sv.scrollTo(0, Math.max(0, Math.min(y, max)));
+                    }
+                });
+            }
 
             return sv;
         }
