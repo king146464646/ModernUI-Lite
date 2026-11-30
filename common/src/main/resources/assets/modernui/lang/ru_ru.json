@@ -138,7 +138,7 @@
   "modernui.disabled.notVanillaFont": "Эта функция доступна только с шрифтами, отличными от Minecraft.",
   "modernui.disabled.textEngine": "Эта функция доступна только при включённом Modern Text Engine.",
   "modernui.disabled.modernStyleOnly": "Эта функция доступна только в стиле подсказок «Современный».",
-  "modernui.disabled.exactPositioning": "Эта функция доступна только при включённом точном позиционировании.",
+  "modernui.disabled.exactPositioning": "Эта функция доступна только при включённом Exact Positioning.",
   "modernui.disabled.roundedShapes": "Эта функция доступна только при включённом Rounded Corners.",
   "modernui.tooltipStyle.modern": "Современный",
   "gui.modernui.popup.exit": "Выйти в главное меню?",

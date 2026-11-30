@@ -152,8 +152,8 @@ public final class TooltipRenderer implements ScrollController.IListener {
 
     @Override
     public void onScrollAmountUpdated(ScrollController controller, float amount) {
-        // stop auto scrolling
-        mMarqueeDir = 0;
+        // pause auto scrolling while the user scrolls manually
+        mMarqueeEndMillis = mCurrTimeMillis;
         mScroll = amount;
     }
 
@@ -527,6 +527,8 @@ public final class TooltipRenderer implements ScrollController.IListener {
             }
             mScroller.scrollBy(mPendingArrowMove * sArrowScrollFactor);
             mPendingArrowMove = 0;
+            // restart the auto-scroll delay after manual scrolling
+            mMarqueeEndMillis = mCurrTimeMillis;
         }
         mScroller.update(MuiModApi.getElapsedTime());
 
