@@ -948,10 +948,6 @@ public abstract class UIManager implements LifecycleOwner {
         if (width > 0 && height > 0 &&
                 (width != mFrameWidth || height != mFrameHeight ||
                         guiScale != mFrameGuiScale)) {
-            LOGGER.info(MARKER, "[WindowDiag] framebuffer {}x{}, UI {}x{}, " +
-                            "guiScale {} (window field {}), expected {}",
-                    fw[0], fh[0], width, height, guiScale,
-                    (int) mWindow.getGuiScale(), expectedScale);
             requestResize(width, height, guiScale != mFrameGuiScale, guiScale);
         }
 
@@ -1046,9 +1042,6 @@ public abstract class UIManager implements LifecycleOwner {
                 guiScale == mFrameGuiScale && !densityChanged && !densityMismatch) {
             return;
         }
-        LOGGER.info(MARKER, "[WindowDiag] requestResize {}x{} scale {} (old {}), " +
-                        "densityChanged {}, densityMismatch {}",
-                width, height, guiScale, mFrameGuiScale, densityChanged, densityMismatch);
         mFrameWidth = width;
         mFrameHeight = height;
         mFrameGuiScale = guiScale;
@@ -1092,16 +1085,12 @@ public abstract class UIManager implements LifecycleOwner {
     @UiThread
     private void recreateCurrentFragmentView() {
         if (mScreen == null) {
-            LOGGER.warn(MARKER, "[WindowDiag] cannot recreate: mScreen is null");
             return;
         }
         var fragment = mScreen.getFragment();
         if (fragment == null || fragment.getView() == null) {
-            LOGGER.warn(MARKER, "[WindowDiag] cannot recreate: fragment={}, view={}",
-                    fragment, fragment == null ? null : fragment.getView());
             return;
         }
-        LOGGER.info(MARKER, "[WindowDiag] recreating view of {}", fragment.getClass().getName());
         var fm = mFragmentController.getFragmentManager();
         // These must be separate transactions. In a single transaction the
         // detach/attach pair cancels out before the fragment state is

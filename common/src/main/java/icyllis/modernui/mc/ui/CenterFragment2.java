@@ -56,6 +56,7 @@ public class CenterFragment2 extends Fragment {
     private static final int id_tab_container = 0x2002;
 
     private int mCurrentTab = 1002;
+    private boolean mRestoringTab;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -68,8 +69,14 @@ public class CenterFragment2 extends Fragment {
     @Override
     public void onCreate(@Nullable DataSet savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // the tab fragment is added from onCreateView, so that a view
-        // recreation triggered by a GUI scale change also recreates it
+        // Add the initial tab fragment here. A view recreation (e.g. GUI
+        // scale change) only detaches/attaches this fragment, so the child
+        // fragment instance and its state (such as the selected ViewPager
+        // page) are kept. onCreateView only restores the checked nav button
+        // and must not replace the child fragment again.
+        var ft = getChildFragmentManager().beginTransaction();
+        ft.replace(id_tab_container, PreferencesFragment.class, null, "preferences");
+        ft.setReorderingAllowed(true).commit();
     }
 
     @Override
@@ -176,6 +183,11 @@ public class CenterFragment2 extends Fragment {
 
             buttonGroup.setOnCheckedChangeListener((group, checkedId) -> {
                 mCurrentTab = checkedId;
+                if (mRestoringTab) {
+                    // Just restoring the checked button after a view
+                    // recreation; the existing child fragment must be kept.
+                    return;
+                }
                 var fm = getChildFragmentManager();
                 FragmentTransaction ft = null;
                 switch (checkedId) {
@@ -222,10 +234,16 @@ public class CenterFragment2 extends Fragment {
         var params = new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT);
         base.setLayoutParams(params);
 
-        // Check the current tab only after the tab container has been added to
-        // the view tree. The listener replaces the child fragment immediately,
-        // and that transaction must be able to find the container by id.
-        buttonGroup.check(mCurrentTab);
+        // Restore the selected tab only after the tab container has been added
+        // to the view tree. Do not replace the child fragment here: the
+        // fragment manager recreates its view with the current density, and
+        // the child fragment keeps its state (e.g. the selected pager page).
+        mRestoringTab = true;
+        try {
+            buttonGroup.check(mCurrentTab);
+        } finally {
+            mRestoringTab = false;
+        }
 
         return base;
     }
@@ -268,12 +286,6 @@ public class CenterFragment2 extends Fragment {
 
         var params = new LinearLayout.LayoutParams(button.dp(88), WRAP_CONTENT);
         button.setLayoutParams(params);
-
-        ModernUIMod.LOGGER.info(ModernUIMod.MARKER,
-                "[WindowDiag] nav button id={}, dp88={}, density={}, context={}",
-                id, button.dp(88),
-                button.getContext().getResources().getDisplayMetrics().density,
-                button.getContext().getClass().getName());
 
         return button;
     }
