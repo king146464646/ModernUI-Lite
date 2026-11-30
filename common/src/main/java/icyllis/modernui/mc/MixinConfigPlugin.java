@@ -27,14 +27,26 @@ import java.util.Set;
 
 public class MixinConfigPlugin implements IMixinConfigPlugin {
 
-    private boolean mDisableSmoothScrolling;
+    private boolean mDisableListSmoothScrolling;
+    private boolean mDisableChatSmoothScrolling;
+    private boolean mDisableCreativeSmoothScrolling;
+    private boolean mDisableHotbarSmoothScrolling;
     private boolean mDisableEnhancedTextField;
 
     @Override
     public void onLoad(String mixinPackage) {
         if (MuiPlatform.get().isClient()) {
-            mDisableSmoothScrolling = Boolean.parseBoolean(
-                    ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_SMOOTH_SCROLLING)
+            mDisableListSmoothScrolling = Boolean.parseBoolean(
+                    ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_LIST_SMOOTH_SCROLLING)
+            );
+            mDisableChatSmoothScrolling = Boolean.parseBoolean(
+                    ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_CHAT_SMOOTH_SCROLLING)
+            );
+            mDisableCreativeSmoothScrolling = Boolean.parseBoolean(
+                    ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_CREATIVE_SMOOTH_SCROLLING)
+            );
+            mDisableHotbarSmoothScrolling = Boolean.parseBoolean(
+                    ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_HOTBAR_SMOOTH_SCROLLING)
             );
             mDisableEnhancedTextField = Boolean.parseBoolean(
                     ModernUIMod.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_ENHANCED_TEXT_FIELD)
@@ -53,10 +65,28 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
                 mixinClassName.equals("icyllis.modernui.mc.forge.mixin.AccessVideoSettings")) {
             return false;
         }*/
-        if (mDisableSmoothScrolling) {
+        if (mDisableListSmoothScrolling) {
             if (mixinClassName.equals("icyllis.modernui.mc.mixin.MixinScrollPanel") ||
-                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinSelectionList") ||
-                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinChatComponent")) {
+                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinSelectionList")) {
+                return false;
+            }
+        }
+        if (mDisableChatSmoothScrolling) {
+            if (mixinClassName.equals("icyllis.modernui.mc.mixin.MixinChatComponent")) {
+                return false;
+            }
+        }
+        if (mDisableCreativeSmoothScrolling) {
+            if (mixinClassName.equals("icyllis.modernui.mc.mixin.MixinCreativeModeInventoryScreen") ||
+                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinItemPickerMenu") ||
+                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinAbstractContainerScreen") ||
+                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinSlot")) {
+                return false;
+            }
+        }
+        if (mDisableHotbarSmoothScrolling) {
+            if (mixinClassName.equals("icyllis.modernui.mc.mixin.MixinGui") ||
+                    mixinClassName.equals("icyllis.modernui.mc.mixin.MixinMouseHandlerHotbar")) {
                 return false;
             }
         }

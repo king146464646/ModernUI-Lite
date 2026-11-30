@@ -19,14 +19,17 @@
 ### This project add New Features:
 * Add Vanilla Font(Default)
 * Support Emoji 18(Unicode 18)
-* Add a Minecraft(Vanilla Tooltip) Tooltip style (Default)(Supports automatic vertical scrolling when the content exceeds the screen)
+* Add a Minecraft(Vanilla Tooltip) Tooltip style (Default)(Support automatic vertical scrolling when the content exceeds the screen and Support mod)
 * Add emoji support to the settings page
 * Add flag emoji support
 * Add mouse preview tooltip for disabled options
 * Add Resource Pack Font and emoji options
 * Support for TTF provider properties
 * Support bold text
-* Add smooth scrolling for the chat interface
+* Add smooth scrolling for the chat interface(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
+* Add smooth scrolling for the Creative Inventory(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
+* Add smooth scrolling for the Hotbar(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
+
 
 ### This project fixed:
 * Fix some bugs in the original version

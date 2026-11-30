@@ -58,7 +58,7 @@ public abstract class MixinSelectionList implements ScrollController.IListener {
 
     /**
      * @author BloCamLimb
-     * @reason Smooth scrolling
+     * @reason Smooth selection list scrolling
      */
     @Overwrite
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -114,7 +114,7 @@ public abstract class MixinSelectionList implements ScrollController.IListener {
 
     /**
      * @author BloCamLimb
-     * @reason Smooth scrolling
+     * @reason Smooth selection list scrolling
      */
     @Overwrite
     public void setScrollAmount(double target) {

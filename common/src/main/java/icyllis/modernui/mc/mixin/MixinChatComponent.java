@@ -81,7 +81,7 @@ public abstract class MixinChatComponent {
 
     /**
      * @author BloCamLimb
-     * @reason Smooth scrolling
+     * @reason Smooth chat scrolling
      */
     @Overwrite
     public void scrollChat(int dir) {

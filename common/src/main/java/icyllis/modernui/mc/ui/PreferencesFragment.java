@@ -605,12 +605,48 @@ public class PreferencesFragment extends Fragment {
                     Config.CLIENT.mEmojiShortcodes, onChanged)
                     .create(list);
 
-            new BooleanOption(context, "modernui.center.extension.smoothScrolling",
+            new BooleanOption(context, "modernui.center.extension.smoothScrolling.list",
                     () -> !Boolean.parseBoolean(
-                            ModernUIClient.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_SMOOTH_SCROLLING)
+                            ModernUIClient.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_LIST_SMOOTH_SCROLLING)
                     ),
                     (value) -> ModernUIClient.setBootstrapProperty(
-                            ModernUIMod.BOOTSTRAP_DISABLE_SMOOTH_SCROLLING,
+                            ModernUIMod.BOOTSTRAP_DISABLE_LIST_SMOOTH_SCROLLING,
+                            Boolean.toString(!value)
+                    ))
+                    .setDefaultValue(true)
+                    .setNeedsRestart()
+                    .create(list);
+
+            new BooleanOption(context, "modernui.center.extension.smoothScrolling.chat",
+                    () -> !Boolean.parseBoolean(
+                            ModernUIClient.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_CHAT_SMOOTH_SCROLLING)
+                    ),
+                    (value) -> ModernUIClient.setBootstrapProperty(
+                            ModernUIMod.BOOTSTRAP_DISABLE_CHAT_SMOOTH_SCROLLING,
+                            Boolean.toString(!value)
+                    ))
+                    .setDefaultValue(true)
+                    .setNeedsRestart()
+                    .create(list);
+
+            new BooleanOption(context, "modernui.center.extension.smoothScrolling.creative",
+                    () -> !Boolean.parseBoolean(
+                            ModernUIClient.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_CREATIVE_SMOOTH_SCROLLING)
+                    ),
+                    (value) -> ModernUIClient.setBootstrapProperty(
+                            ModernUIMod.BOOTSTRAP_DISABLE_CREATIVE_SMOOTH_SCROLLING,
+                            Boolean.toString(!value)
+                    ))
+                    .setDefaultValue(true)
+                    .setNeedsRestart()
+                    .create(list);
+
+            new BooleanOption(context, "modernui.center.extension.smoothScrolling.hotbar",
+                    () -> !Boolean.parseBoolean(
+                            ModernUIClient.getBootstrapProperty(ModernUIMod.BOOTSTRAP_DISABLE_HOTBAR_SMOOTH_SCROLLING)
+                    ),
+                    (value) -> ModernUIClient.setBootstrapProperty(
+                            ModernUIMod.BOOTSTRAP_DISABLE_HOTBAR_SMOOTH_SCROLLING,
                             Boolean.toString(!value)
                     ))
                     .setDefaultValue(true)

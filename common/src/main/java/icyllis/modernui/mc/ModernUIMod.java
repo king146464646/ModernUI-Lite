@@ -34,7 +34,10 @@ public abstract class ModernUIMod {
 
     // false to disable extensions
     public static final String BOOTSTRAP_DISABLE_TEXT_ENGINE = "modernui_mc_disableTextEngine";
-    public static final String BOOTSTRAP_DISABLE_SMOOTH_SCROLLING = "modernui_mc_disableSmoothScrolling";
+    public static final String BOOTSTRAP_DISABLE_LIST_SMOOTH_SCROLLING = "modernui_mc_disableListSmoothScrolling";
+    public static final String BOOTSTRAP_DISABLE_CHAT_SMOOTH_SCROLLING = "modernui_mc_disableChatSmoothScrolling";
+    public static final String BOOTSTRAP_DISABLE_CREATIVE_SMOOTH_SCROLLING = "modernui_mc_disableCreativeSmoothScrolling";
+    public static final String BOOTSTRAP_DISABLE_HOTBAR_SMOOTH_SCROLLING = "modernui_mc_disableHotbarSmoothScrolling";
     public static final String BOOTSTRAP_DISABLE_ENHANCED_TEXT_FIELD = "modernui_mc_disableEnhancedTextField";
 
     public static volatile boolean sDevelopment;
