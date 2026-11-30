@@ -70,6 +70,12 @@ public abstract class MixinWindow {
         metrics.densityDpi = (int) (metrics.density * DisplayMetrics.DENSITY_DEFAULT);
         metrics.scaledDensity = ModernUIClient.sFontScale * metrics.density;
 
+        if (newScale != oldScale) {
+            ModernUIMod.LOGGER.info(ModernUIMod.MARKER,
+                    "[WindowDiag] setGuiScale {} -> {}, framebuffer {}x{}",
+                    oldScale, newScale, getWidth(), getHeight());
+        }
+
         Monitor monitor = findBestMonitor();
         if (monitor != null) {
             // physical DPI is usually not necessary...

@@ -69,6 +69,7 @@ import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.VisibleForTesting;
 import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryUtil;
 
@@ -912,16 +913,45 @@ public abstract class UIManager implements LifecycleOwner {
         RenderSystem.disableCull();
         RenderSystem.lineWidth(1);
 
-        int width = minecraft.getWindow().getWidth();
-        int height = minecraft.getWindow().getHeight();
+        int width = mWindow.getWidth();
+        int height = mWindow.getHeight();
 
-        // A window may be restored from maximized without the platform resize
-        // callback reaching us (seen on NeoForge). Poll the real framebuffer
-        // size once per frame so the UI can never stay at a stale size.
-        int guiScale = (int) mWindow.getGuiScale();
+        // A window restored from maximized can leave both the cached
+        // framebuffer size and the GUI scale stale (seen on NeoForge).
+        // Query GLFW directly and resync, otherwise the UI keeps the large
+        // density while the window is small and looks clipped.
+        int[] fw = {0}, fh = {0};
+        GLFW.glfwGetFramebufferSize(mWindow.getWindow(), fw, fh);
+        boolean framebufferResynced = false;
+        if (fw[0] > 0 && fh[0] > 0 && (fw[0] != width || fh[0] != height)) {
+            mWindow.setWidth(fw[0]);
+            mWindow.setHeight(fh[0]);
+            width = fw[0];
+            height = fh[0];
+            framebufferResynced = true;
+        }
+
+        int expectedScale = mWindow.calculateScale(
+                minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+        if (framebufferResynced || expectedScale != (int) mWindow.getGuiScale()) {
+            // Recalculate the GUI scale and the vanilla render targets as
+            // well, not just our own layout.
+            minecraft.resizeDisplay();
+            width = mWindow.getWidth();
+            height = mWindow.getHeight();
+        }
+
+        // Do not trust Window#getGuiScale() blindly. If the resize callback was
+        // missed, the field can still hold the maximized value while the
+        // framebuffer is already small; calculateScale() is authoritative.
+        int guiScale = expectedScale;
         if (width > 0 && height > 0 &&
                 (width != mFrameWidth || height != mFrameHeight ||
                         guiScale != mFrameGuiScale)) {
+            LOGGER.info(MARKER, "[WindowDiag] framebuffer {}x{}, UI {}x{}, " +
+                            "guiScale {} (window field {}), expected {}",
+                    fw[0], fh[0], width, height, guiScale,
+                    (int) mWindow.getGuiScale(), expectedScale);
             requestResize(width, height, guiScale != mFrameGuiScale, guiScale);
         }
 
@@ -1004,10 +1034,29 @@ public abstract class UIManager implements LifecycleOwner {
         if (root == null) {
             return;
         }
+        // The GUI scale is also the display density: density = scale / 2. If
+        // the resources still carry the old density, the view tree has stale
+        // dp->px values even when the size callback arrived.
+        final float expectedDensity = guiScale * 0.5f;
+        final DisplayMetrics current = ModernUI.getInstance() == null ? null :
+                ModernUI.getInstance().getResources().getDisplayMetrics();
+        final boolean densityMismatch = current != null &&
+                Math.abs(current.density - expectedDensity) > 0.001f;
+        if (width == mFrameWidth && height == mFrameHeight &&
+                guiScale == mFrameGuiScale && !densityChanged && !densityMismatch) {
+            return;
+        }
+        LOGGER.info(MARKER, "[WindowDiag] requestResize {}x{} scale {} (old {}), " +
+                        "densityChanged {}, densityMismatch {}",
+                width, height, guiScale, mFrameGuiScale, densityChanged, densityMismatch);
         mFrameWidth = width;
         mFrameHeight = height;
         mFrameGuiScale = guiScale;
+        final boolean recreate = densityChanged || densityMismatch;
         root.mHandler.post(() -> {
+            if (recreate) {
+                applyDisplayMetrics(width, height, guiScale);
+            }
             root.setFrame(width, height);
             // setFrame() only requests layout when the size actually changed,
             // but a fragment view may still hold an old measured size after a
@@ -1015,21 +1064,44 @@ public abstract class UIManager implements LifecycleOwner {
             if (mDecor != null) {
                 mDecor.requestLayout();
             }
-            if (densityChanged) {
+            if (recreate) {
                 recreateCurrentFragmentView();
             }
         });
     }
 
+    /**
+     * Writes the GUI scale into the ModernUI resources. {@code MixinWindow}
+     * normally does this from {@code Window.setGuiScale}, but that callback can
+     * be missed when a window is restored from maximized, leaving dp values at
+     * the old density.
+     */
+    @UiThread
+    private void applyDisplayMetrics(int width, int height, int guiScale) {
+        var resources = ModernUI.getInstance().getResources();
+        DisplayMetrics metrics = new DisplayMetrics();
+        metrics.setTo(resources.getDisplayMetrics());
+        metrics.widthPixels = width;
+        metrics.heightPixels = height;
+        metrics.density = guiScale * 0.5f;
+        metrics.densityDpi = Math.round(metrics.density * DisplayMetrics.DENSITY_DEFAULT);
+        metrics.scaledDensity = ModernUIClient.sFontScale * metrics.density;
+        resources.updateConfiguration(resources.getConfiguration(), metrics);
+    }
+
     @UiThread
     private void recreateCurrentFragmentView() {
         if (mScreen == null) {
+            LOGGER.warn(MARKER, "[WindowDiag] cannot recreate: mScreen is null");
             return;
         }
         var fragment = mScreen.getFragment();
         if (fragment == null || fragment.getView() == null) {
+            LOGGER.warn(MARKER, "[WindowDiag] cannot recreate: fragment={}, view={}",
+                    fragment, fragment == null ? null : fragment.getView());
             return;
         }
+        LOGGER.info(MARKER, "[WindowDiag] recreating view of {}", fragment.getClass().getName());
         mFragmentController.getFragmentManager().beginTransaction()
                 .detach(fragment)
                 .attach(fragment)
