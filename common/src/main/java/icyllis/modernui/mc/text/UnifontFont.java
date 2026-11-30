@@ -21,12 +21,14 @@ package icyllis.modernui.mc.text;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import icyllis.arc3d.core.Matrix4;
 import icyllis.modernui.graphics.Bitmap;
 import icyllis.modernui.graphics.Canvas;
 import icyllis.modernui.graphics.Image;
 import icyllis.modernui.graphics.Paint;
 import icyllis.modernui.graphics.text.FontPaint;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.lwjgl.system.MemoryUtil;
@@ -57,8 +59,10 @@ public class UnifontFont extends BitmapFont {
     private final ResourceLocation mHexFile;
     private final Int2ObjectOpenHashMap<int[]> mHexGlyphs;
 
-    // lazily created on UI thread, one image per glyph
-    private final Int2ObjectOpenHashMap<Image> mGlyphImages = new Int2ObjectOpenHashMap<>();
+    // Lazily created on the UI thread. Keyed by glyph id and target device
+    // size, so the same glyph can be reused across frames and re-generated
+    // when the GUI scale changes.
+    private final Long2ObjectOpenHashMap<Image> mScaledGlyphImages = new Long2ObjectOpenHashMap<>();
 
     private UnifontFont(@Nonnull ResourceLocation hexFile, int[][] grid,
                         @Nonnull Int2ObjectOpenHashMap<int[]> hexGlyphs) {
@@ -219,37 +223,122 @@ public class UnifontFont extends BitmapFont {
         if (glyph == null || glyph.isEmpty || nothingToDraw()) {
             return;
         }
-        Image image = mGlyphImages.get(glyphId);
+        int[] data = mHexGlyphs.get(glyphId);
+        if (data == null) {
+            return;
+        }
+        float scaleUp = (int) (fontPaint.getFontSize() / TextLayoutProcessor.sBaseFontSize + 0.5f);
+        if (scaleUp <= 0) {
+            return;
+        }
+        int srcWidth = (data[0] & 0xFF) - ((data[0] >>> 8) & 0xFF) + 1;
+        if (srcWidth <= 0) {
+            return;
+        }
+        // Same destination rectangle as the layout metrics, but only the part
+        // that can contain ink. The rest of the 32x16 sprite is transparent.
+        float dstLeft = Math.round(x);
+        float dstTop = Math.round(y - getAscent() * scaleUp);
+        float dstWidth = srcWidth * getScaleFactor() * scaleUp;
+        float dstHeight = SPRITE_HEIGHT * getScaleFactor() * scaleUp;
+
+        // The glyph is snapped to integer *local* pixels, but local-to-device
+        // scale can be fractional (e.g. a maximized window with an adaptive
+        // GUI scale). Upscaling the 1-bit mask with nearest-neighbor then
+        // produces pixel blocks of uneven width, which looks aliased.
+        // Resample the mask at the actual device resolution instead, so every
+        // edge pixel gets the correct coverage. This preserves the pixel-art
+        // shape while making the outline smooth at any scale.
+        Matrix4 matrix = canvas.getMatrix();
+        float scaleX = (float) Math.hypot(matrix.m11, matrix.m12);
+        float scaleY = (float) Math.hypot(matrix.m21, matrix.m22);
+        int texWidth = Math.max(1, Math.round(dstWidth * scaleX));
+        int texHeight = Math.max(1, Math.round(dstHeight * scaleY));
+
+        long key = ((long) glyphId << 32) |
+                ((long) (texWidth & 0xFFFF) << 16) |
+                (texHeight & 0xFFFF);
+        Image image = mScaledGlyphImages.get(key);
         if (image == null) {
-            image = createGlyphImage(glyphId);
+            image = createScaledGlyphImage(glyphId, srcWidth, texWidth, texHeight);
             if (image == null) {
                 return;
             }
-            mGlyphImages.put(glyphId, image);
+            mScaledGlyphImages.put(key, image);
         }
-        float scaleUp = (int) (fontPaint.getFontSize() / TextLayoutProcessor.sBaseFontSize + 0.5);
-        // snap to integer pixels, a half-pixel dst rect leaves a partially covered
-        // edge that looks like leftover specks
-        float dstLeft = Math.round(x);
-        float dstTop = Math.round(y - getAscent() * scaleUp);
-        float dstRight = dstLeft + SPRITE_WIDTH * getScaleFactor() * scaleUp;
-        float dstBottom = dstTop + SPRITE_HEIGHT * getScaleFactor() * scaleUp;
-        // nearest sampling, linear would blur the glyph
+        // The image is already at device resolution, so nearest sampling is
+        // 1:1 and does not blur the pixel-art shape.
         beginGlyphDraw(paint);
         try {
-            canvas.drawImage(image, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT,
-                    dstLeft, dstTop, dstRight, dstBottom, paint);
+            canvas.drawImage(image, 0, 0, texWidth, texHeight,
+                    dstLeft, dstTop, dstLeft + dstWidth, dstTop + dstHeight, paint);
         } finally {
             endGlyphDraw(paint);
         }
     }
 
+    /**
+     * Resample one Unifont mask to the given device resolution. The mask is
+     * binary, so each destination pixel is the exact area coverage of the ink
+     * inside its source footprint. Interior pixels stay fully opaque and only
+     * the outline gets a one-pixel antialiased edge, which keeps the pixel-art
+     * look instead of blurring the whole glyph.
+     * <p>
+     * The image is stored as an alpha mask ({@link Bitmap.Format#ALPHA_8}),
+     * which is four times smaller than RGBA. Arc3D propagates the alpha to RGB
+     * for alpha-only images, and the text color is applied by the SRC_IN color
+     * filter, so the visible result is the same as a white RGBA mask.
+     */
     @Nullable
-    private Image createGlyphImage(int glyphId) {
-        Bitmap bitmap = Bitmap.createBitmap(SPRITE_WIDTH, SPRITE_HEIGHT, Bitmap.Format.RGBA_8888);
+    private Image createScaledGlyphImage(int glyphId, int srcWidth, int dstWidth, int dstHeight) {
+        int[] data = mHexGlyphs.get(glyphId);
+        if (data == null || srcWidth <= 0 || dstWidth <= 0 || dstHeight <= 0) {
+            return null;
+        }
+        int left = (data[0] >>> 8) & 0xFF;
+        Bitmap bitmap = Bitmap.createBitmap(dstWidth, dstHeight, Bitmap.Format.ALPHA_8);
         try {
-            if (!getGlyphImage(glyphId, bitmap.getAddress())) {
-                return null;
+            long base = bitmap.getAddress();
+            long rowBytes = dstWidth;
+            final float scaleX = (float) srcWidth / dstWidth;
+            final float scaleY = (float) SPRITE_HEIGHT / dstHeight;
+            final float area = scaleX * scaleY;
+            for (int dy = 0; dy < dstHeight; dy++) {
+                float sy0 = dy * scaleY;
+                float sy1 = sy0 + scaleY;
+                int iy0 = (int) sy0;
+                int iy1 = Math.min(SPRITE_HEIGHT - 1, (int) Math.ceil(sy1) - 1);
+                long row = base + (long) dy * rowBytes;
+                for (int dx = 0; dx < dstWidth; dx++) {
+                    float sx0 = dx * scaleX;
+                    float sx1 = sx0 + scaleX;
+                    int ix0 = (int) sx0;
+                    int ix1 = Math.min(srcWidth - 1, (int) Math.ceil(sx1) - 1);
+                    float coverage = 0.0f;
+                    for (int iy = iy0; iy <= iy1; iy++) {
+                        float wy = Math.min(sy1, iy + 1.0f) - Math.max(sy0, iy);
+                        if (wy <= 0.0f) {
+                            continue;
+                        }
+                        int bits = data[iy + 1];
+                        for (int ix = ix0; ix <= ix1; ix++) {
+                            float wx = Math.min(sx1, ix + 1.0f) - Math.max(sx0, ix);
+                            if (wx <= 0.0f) {
+                                continue;
+                            }
+                            if (((bits >>> (31 - left - ix)) & 1) != 0) {
+                                coverage += wx * wy;
+                            }
+                        }
+                    }
+                    int alpha = Math.round(coverage / area * 255.0f);
+                    if (alpha > 255) {
+                        alpha = 255;
+                    }
+                    if (alpha > 0) {
+                        MemoryUtil.memPutByte(row + dx, (byte) alpha);
+                    }
+                }
             }
             return Image.createTextureFromBitmap(bitmap);
         } finally {
@@ -259,10 +348,10 @@ public class UnifontFont extends BitmapFont {
 
     @Override
     public void close() {
-        for (Image image : mGlyphImages.values()) {
+        for (Image image : mScaledGlyphImages.values()) {
             image.close();
         }
-        mGlyphImages.clear();
+        mScaledGlyphImages.clear();
         super.close();
     }
 
