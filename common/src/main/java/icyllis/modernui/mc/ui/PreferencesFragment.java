@@ -100,6 +100,9 @@ public class PreferencesFragment extends Fragment {
     // does not jump back to the first page.
     private int mCurrentPage;
 
+    @Nullable
+    private ViewPager mPager;
+
     void updateShadowOffsetOption() {
         if (mShadowOffsetOption != null) {
             boolean textEngineEnabled = !Boolean.parseBoolean(
@@ -128,8 +131,10 @@ public class PreferencesFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable DataSet savedInstanceState) {
         var context = requireContext();
+        mCurrentPage = CenterFragment2.sPreferencesPage;
         var base = new FrameLayout(context);
         var pager = new ViewPager(context);
+        mPager = pager;
         {
             pager.setAdapter(this.new PreferencesAdapter());
             pager.setFocusableInTouchMode(true);
@@ -139,6 +144,7 @@ public class PreferencesFragment extends Fragment {
                 @Override
                 public void onPageSelected(int position) {
                     mCurrentPage = position;
+                    CenterFragment2.sPreferencesPage = position;
                 }
             });
 
@@ -174,6 +180,18 @@ public class PreferencesFragment extends Fragment {
         }
 
         return base;
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mPager != null) {
+            // Read the actual pager position instead of relying only on the
+            // page-change callback, then keep it for the next view recreation.
+            mCurrentPage = mPager.getCurrentItem();
+            CenterFragment2.sPreferencesPage = mCurrentPage;
+            mPager = null;
+        }
+        super.onDestroyView();
     }
 
     @Override

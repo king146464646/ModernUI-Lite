@@ -58,6 +58,11 @@ public class CenterFragment2 extends Fragment {
     private int mCurrentTab = 1002;
     private boolean mRestoringTab;
 
+    // Last selected page of the preferences ViewPager. Kept static so that a
+    // view/fragment recreation triggered by a GUI scale change can restore it
+    // even when the child fragment instance is replaced.
+    static int sPreferencesPage;
+
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
