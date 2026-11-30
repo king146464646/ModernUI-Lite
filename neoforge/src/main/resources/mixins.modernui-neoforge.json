@@ -15,6 +15,7 @@
     "MixinCommandSuggestions",
     "MixinEditBox",
     "MixinGameRenderer",
+    "MixinGuiGraphics",
     "MixinKeyboardHandler",
     "MixinLevelRendererDBG",
     "MixinMinecraft",

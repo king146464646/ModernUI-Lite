@@ -91,9 +91,8 @@ public final class Config {
         public final ConfigItem<Integer> mBackgroundDuration;
         public final ConfigItem<Integer> mBlurRadius;
         public final ConfigItem<List<? extends String>> mBackgroundColor;
-        public final ConfigItem<Boolean> mTooltip;
         public final ConfigItem<TooltipStyle> mTooltipStyle;
-        public final ConfigItem<Boolean> mAllowModTooltipBackground;
+        public final ConfigItem<Boolean> mTooltipAutoScroll;
         public final ConfigItem<Boolean> mRoundedTooltip;
         public final ConfigItem<Boolean> mCenterTooltipTitle;
         public final ConfigItem<Boolean> mTooltipTitleBreak;
@@ -145,9 +144,8 @@ public final class Config {
             mBackgroundDuration = get(map, "mBackgroundDuration");
             mBlurRadius = get(map, "mBlurRadius");
             mBackgroundColor = get(map, "mBackgroundColor");
-            mTooltip = get(map, "mTooltip");
             mTooltipStyle = get(map, "mTooltipStyle");
-            mAllowModTooltipBackground = get(map, "mAllowModTooltipBackground");
+            mTooltipAutoScroll = get(map, "mTooltipAutoScroll");
             mRoundedTooltip = get(map, "mRoundedTooltip");
             mCenterTooltipTitle = get(map, "mCenterTooltipTitle");
             mTooltipTitleBreak = get(map, "mTooltipTitleBreak");
@@ -227,12 +225,12 @@ public final class Config {
             ModernUIClient.sRemoveTelemetrySession = mRemoveTelemetry.get();
             //ModernUIForge.sSecureProfilePublicKey = mSecurePublicKey.get();
 
-            TooltipRenderer.sTooltip = mTooltip.get();
+            TooltipRenderer.sTooltip = !ModernUIMod.isLegendaryTooltipsLoaded();
             if (mTooltipStyle != null) {
                 TooltipRenderer.sStyle = mTooltipStyle.get();
             }
-            if (mAllowModTooltipBackground != null) {
-                TooltipRenderer.sModTooltipColor = mAllowModTooltipBackground.get();
+            if (mTooltipAutoScroll != null) {
+                TooltipRenderer.sAutoScroll = mTooltipAutoScroll.get();
             }
 
             inColors = mTooltipFill.get();

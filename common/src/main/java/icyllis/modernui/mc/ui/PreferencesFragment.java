@@ -523,22 +523,12 @@ public class PreferencesFragment extends Fragment {
 
         Runnable onChanged = mOnClientConfigChanged;
 
-        boolean curTooltipEnabled = Config.CLIENT.mTooltip.get();
-
-        final View[] tooltipCategories = new View[2];
         final View[] modernStyleOnly = new View[2];
-        final View[] vanillaStyleOnly = new View[1];
         Runnable updateModernStyleOptions = () -> {
-            boolean tooltipOn = Config.CLIENT.mTooltip.get();
             boolean modern = Config.CLIENT.mTooltipStyle.get() == Config.TooltipStyle.MODERN;
-            CharSequence tooltipOffTip = I18n.get("modernui.disabled.tooltipOff");
             for (var v : modernStyleOnly) {
-                ThemeControl.setViewAndChildrenEnabled(v, tooltipOn && modern,
-                        tooltipOn ? I18n.get("modernui.disabled.modernStyleOnly") : tooltipOffTip);
-            }
-            if (vanillaStyleOnly[0] != null) {
-                ThemeControl.setViewAndChildrenEnabled(vanillaStyleOnly[0], tooltipOn && !modern,
-                        tooltipOn ? I18n.get("modernui.disabled.vanillaStyleOnly") : tooltipOffTip);
+                ThemeControl.setViewAndChildrenEnabled(v, modern,
+                        I18n.get("modernui.disabled.modernStyleOnly"));
             }
         };
 
@@ -573,22 +563,6 @@ public class PreferencesFragment extends Fragment {
                     .setNeedsRestart()
                     .create(list);
 
-            {
-                var option = createSwitchLayout(context, "modernui.center.extension.tooltip");
-                var button = option.<Switch>requireViewById(R.id.button1);
-                button.setChecked(curTooltipEnabled);
-                button.setOnCheckedChangeListener((view, checked) -> {
-                    Config.CLIENT.mTooltip.set(checked);
-                    onChanged.run();
-                    for (var v : tooltipCategories) {
-                        ThemeControl.setViewAndChildrenEnabled(v, checked,
-                                I18n.get("modernui.disabled.tooltipOff"));
-                    }
-                    updateModernStyleOptions.run();
-                });
-                list.addView(option);
-            }
-
             /*list.addView(createIntegerOption(context, "modernui.center.extension.tooltipDuration",
                     Config.Client.ANIM_DURATION_MIN, Config.Client.ANIM_DURATION_MAX,
                     3, 50, Config.CLIENT.mTooltipDuration, onChanged));*/
@@ -596,14 +570,11 @@ public class PreferencesFragment extends Fragment {
             content.addView(list);
         }
 
-        content.addView(tooltipCategories[0] = createTooltipCategory(
-                content, modernStyleOnly, vanillaStyleOnly, updateModernStyleOptions));
-        content.addView(tooltipCategories[1] = createTooltipBorderCategory(content));
-        modernStyleOnly[1] = tooltipCategories[1];
-        for (var v : tooltipCategories) {
-            ThemeControl.setViewAndChildrenEnabled(v, curTooltipEnabled,
-                    I18n.get("modernui.disabled.tooltipOff"));
-        }
+        content.addView(createTooltipCategory(
+                content, modernStyleOnly, updateModernStyleOptions));
+        var borderCategory = createTooltipBorderCategory(content);
+        modernStyleOnly[1] = borderCategory;
+        content.addView(borderCategory);
         updateModernStyleOptions.run();
 
         return content;
@@ -658,7 +629,6 @@ public class PreferencesFragment extends Fragment {
 
     public LinearLayout createTooltipCategory(@NonNull ViewGroup page,
                                               @NonNull View[] modernStyleOnly,
-                                              @NonNull View[] vanillaStyleOnly,
                                               @NonNull Runnable onStyleChanged) {
         var context = page.getContext();
         var category = createCategoryList(page, "modernui.center.category.tooltip");
@@ -674,15 +644,9 @@ public class PreferencesFragment extends Fragment {
                 })
                 .create(category);
 
-        // absent on Fabric, which has no tooltip color event
-        if (Config.CLIENT.mAllowModTooltipBackground != null) {
-            vanillaStyleOnly[0] = new BooleanOption(context, "modernui.center.tooltip.modTooltipColor",
-                    Config.CLIENT.mAllowModTooltipBackground, () -> {
-                onChanged.run();
-                onStyleChanged.run();
-            })
-                    .create(category);
-        }
+        new BooleanOption(context, "modernui.center.tooltip.autoScroll",
+                Config.CLIENT.mTooltipAutoScroll, onChanged)
+                .create(category);
 
         new BooleanOption(context, "modernui.center.tooltip.exactPositioning",
                 Config.CLIENT.mExactTooltipPositioning, onChanged)

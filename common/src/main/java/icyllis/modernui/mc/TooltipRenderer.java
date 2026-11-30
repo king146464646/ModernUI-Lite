@@ -50,23 +50,6 @@ public final class TooltipRenderer implements ScrollController.IListener {
     public static volatile boolean sTooltip = true;
     public static volatile Config.TooltipStyle sStyle = Config.TooltipStyle.VANILLA;
 
-    // vanilla style colors, may be overridden by mods via RenderTooltipEvent.Color
-    private static final int DEFAULT_BACKGROUND = 0xF0100010;
-    private static final int DEFAULT_BORDER_TOP = 0x505000FF;
-    private static final int DEFAULT_BORDER_BOTTOM = 0x5028007F;
-    public static volatile boolean sModTooltipColor = true;
-    public static volatile int sVanillaBackgroundStart = DEFAULT_BACKGROUND;
-    public static volatile int sVanillaBackgroundEnd = DEFAULT_BACKGROUND;
-    public static volatile int sVanillaBorderStart = DEFAULT_BORDER_TOP;
-    public static volatile int sVanillaBorderEnd = DEFAULT_BORDER_BOTTOM;
-
-    public static void resetVanillaColors() {
-        sVanillaBackgroundStart = DEFAULT_BACKGROUND;
-        sVanillaBackgroundEnd = DEFAULT_BACKGROUND;
-        sVanillaBorderStart = DEFAULT_BORDER_TOP;
-        sVanillaBorderEnd = DEFAULT_BORDER_BOTTOM;
-    }
-
     public static final int[] sFillColor = new int[4];
     public static final int[] sStrokeColor = new int[4];
     public static volatile float sBorderWidth = 4 / 3f;
@@ -96,6 +79,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
     public static volatile boolean sRoundedShapes = true;
     public static volatile boolean sCenterTitle = true;
     public static volatile boolean sTitleBreak = true;
+    public static volatile boolean sAutoScroll = true;
     public static volatile int sArrowScrollFactor = 60;
 
     public volatile boolean mLayoutRTL;
@@ -108,6 +92,10 @@ public final class TooltipRenderer implements ScrollController.IListener {
     private int mMarqueeDir;
     // the time point when marquee is at top or bottom
     private long mMarqueeEndMillis;
+
+    // vanilla tooltip scrolling
+    private boolean mVanillaScrollPushed;
+    private float mVanillaScrollDir = 1;
 
     // arrow key movement
     private int mPendingArrowMove;
@@ -146,7 +134,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
                 mScroller.abortAnimation();
                 mMarqueeEndMillis = timeMillis;
                 // default is auto scrolling
-                mMarqueeDir = 1;
+                mMarqueeDir = sAutoScroll ? 1 : 0;
             }
             mFrameGap = false;
         } else {
@@ -531,6 +519,112 @@ public final class TooltipRenderer implements ScrollController.IListener {
         uniform.set(r / 255f, g / 255f, b / 255f, a / 255f);
     }
 
+    private void updateScroll(float maxScroll, float tooltipWidth,
+                              int screenWidth, int screenHeight) {
+        mScroller.setMaxScroll(maxScroll);
+        if (mPendingArrowMove != 0) {
+            if (mMarqueeDir != 0) {
+                mScroller.scrollTo(mScroll);
+                mScroller.abortAnimation();
+            }
+            mScroller.scrollBy(mPendingArrowMove * sArrowScrollFactor);
+            mPendingArrowMove = 0;
+        }
+        mScroller.update(MuiModApi.getElapsedTime());
+
+        mScroll = MathUtil.clamp(mScroll, 0, maxScroll);
+
+        if (sAutoScroll && mMarqueeDir != 0 &&
+                mCurrTimeMillis - mMarqueeEndMillis >= MARQUEE_DELAY_MILLIS) {
+            float t = MathUtil.clamp(0.5f * tooltipWidth / screenWidth, 0.0f, 0.5f);
+            float baseMultiplier = (1.5f - t) * 0.01f;
+            mScroll += mMarqueeDir * mCurrDeltaMillis *
+                    (baseMultiplier + baseMultiplier * Math.min(maxScroll / screenHeight, 1.5f));
+            if (mMarqueeDir > 0) {
+                if (mScroll >= maxScroll) {
+                    mMarqueeDir = -1;
+                    mMarqueeEndMillis = mCurrTimeMillis;
+                }
+            } else {
+                if (mScroll <= 0) {
+                    mMarqueeDir = 1;
+                    mMarqueeEndMillis = mCurrTimeMillis;
+                }
+            }
+        }
+    }
+
+    /**
+     * Called before the vanilla tooltip renderer draws, to apply automatic
+     * vertical scrolling when the tooltip is taller than the screen.
+     */
+    public void beginVanillaTooltip(@Nonnull GuiGraphics gr,
+                                    @Nonnull List<ClientTooltipComponent> list,
+                                    @Nonnull Font font, int mouseX, int mouseY,
+                                    int screenWidth, int screenHeight,
+                                    @Nullable ClientTooltipPositioner positioner) {
+        if (mVanillaScrollPushed) {
+            endVanillaTooltip(gr);
+        }
+        mDraw = true;
+
+        int tooltipWidth = 0;
+        int tooltipHeight = list.size() == 1 ? -2 : 0;
+        for (var component : list) {
+            tooltipWidth = Math.max(tooltipWidth, component.getWidth(font));
+            tooltipHeight += component.getHeight();
+        }
+
+        final int tooltipY;
+        if (positioner != null) {
+            tooltipY = positioner.positionTooltip(screenWidth, screenHeight,
+                    mouseX, mouseY, tooltipWidth, tooltipHeight).y();
+        } else {
+            tooltipY = mouseY - TOOLTIP_SPACE;
+            if (tooltipY + tooltipHeight + 3 > screenHeight) {
+                tooltipY = screenHeight - tooltipHeight - 3;
+            }
+        }
+
+        final float maxScroll;
+        if (tooltipY - 3 < 0) {
+            // the top border of the tooltip is out of the screen, scroll down
+            maxScroll = 3 - tooltipY;
+            mVanillaScrollDir = 1;
+        } else if (tooltipY + tooltipHeight + 3 > screenHeight) {
+            // the bottom border of the tooltip is out of the screen, scroll up
+            maxScroll = tooltipY + tooltipHeight + 3 - screenHeight;
+            mVanillaScrollDir = -1;
+        } else {
+            maxScroll = 0;
+            mVanillaScrollDir = 1;
+        }
+
+        if (maxScroll > 0) {
+            updateScroll(maxScroll, tooltipWidth, screenWidth, screenHeight);
+            mScroll = MathUtil.clamp(mScroll, 0, maxScroll);
+        } else {
+            mScroll = 0;
+            mPendingArrowMove = 0;
+        }
+
+        if (mScroll > 0) {
+            gr.pose().pushPose();
+            gr.pose().translate(0, mVanillaScrollDir * mScroll, 0);
+            mVanillaScrollPushed = true;
+        }
+    }
+
+    /**
+     * Called after the vanilla tooltip renderer returns, to restore the pose.
+     */
+    public void endVanillaTooltip(@Nonnull GuiGraphics gr) {
+        if (mVanillaScrollPushed) {
+            gr.pose().popPose();
+            mVanillaScrollPushed = false;
+        }
+    }
+
     public void drawTooltip(@Nonnull ItemStack itemStack, @Nonnull GuiGraphics gr,
                             @Nonnull List<ClientTooltipComponent> list, int mouseX, int mouseY,
                             @Nonnull Font font, int screenWidth, int screenHeight,
@@ -592,11 +686,6 @@ public final class TooltipRenderer implements ScrollController.IListener {
             }
         }
 
-        if (sStyle == Config.TooltipStyle.VANILLA && !titleGap && list.size() > 1) {
-            titleGap = true;
-            tooltipHeight += TITLE_GAP;
-        }
-
         float tooltipX;
         float tooltipY;
         final float maxScroll;
@@ -634,42 +723,13 @@ public final class TooltipRenderer implements ScrollController.IListener {
         }
 
         if (maxScroll > 0) {
-            mScroller.setMaxScroll(maxScroll);
-            if (mPendingArrowMove != 0) {
-                if (mMarqueeDir != 0) {
-                    mScroller.scrollTo(mScroll);
-                    mScroller.abortAnimation();
-                }
-                mScroller.scrollBy(mPendingArrowMove * sArrowScrollFactor);
-                mPendingArrowMove = 0;
-            }
-            mScroller.update(MuiModApi.getElapsedTime());
-
-            mScroll = MathUtil.clamp(mScroll, 0, maxScroll);
-
-            if (mMarqueeDir != 0 && mCurrTimeMillis - mMarqueeEndMillis >= MARQUEE_DELAY_MILLIS) {
-                float t = MathUtil.clamp(0.5f * tooltipWidth / screenWidth, 0.0f, 0.5f);
-                float baseMultiplier = (1.5f - t) * 0.01f;
-                mScroll += mMarqueeDir * mCurrDeltaMillis *
-                        (baseMultiplier + baseMultiplier * Math.min(maxScroll / screenHeight, 1.5f));
-                if (mMarqueeDir > 0) {
-                    if (mScroll >= maxScroll) {
-                        mMarqueeDir = -1;
-                        mMarqueeEndMillis = mCurrTimeMillis;
-                    }
-                } else {
-                    if (mScroll <= 0) {
-                        mMarqueeDir = 1;
-                        mMarqueeEndMillis = mCurrTimeMillis;
-                    }
-                }
-            }
+            updateScroll(maxScroll, tooltipWidth, screenWidth, screenHeight);
         } else {
             mScroll = 0;
             mPendingArrowMove = 0;
         }
 
-        if (sBorderColorCycle > 0 && sStyle != Config.TooltipStyle.VANILLA) {
+        if (sBorderColorCycle > 0) {
             updateBorderColor();
         }
 
@@ -684,10 +744,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
         RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        if (sStyle == Config.TooltipStyle.VANILLA) {
-            drawTrueVanillaBackground(gr, pose,
-                    tooltipX, tooltipY, tooltipWidth, tooltipHeight);
-        } else if (sRoundedShapes) {
+        if (sRoundedShapes) {
             drawRoundedBackground(gr, pose,
                     tooltipX, tooltipY, tooltipWidth, tooltipHeight,
                     titleGap, titleBreakHeight);
@@ -711,7 +768,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
         gr.pose().translate(partialX, partialY, sRoundedShapes ? 0.1f : 0);
         for (int i = 0; i < list.size(); i++) {
             ClientTooltipComponent component = list.get(i);
-            if (titleGap && i == 0 && sCenterTitle && sStyle != Config.TooltipStyle.VANILLA) {
+            if (titleGap && i == 0 && sCenterTitle) {
                 component.renderText(font, drawX + (tooltipWidth - component.getWidth(font)) / 2, drawY, pose, source);
             } else if (mLayoutRTL) {
                 component.renderText(font, drawX + tooltipWidth - component.getWidth(font), drawY, pose, source);
@@ -807,31 +864,6 @@ public final class TooltipRenderer implements ScrollController.IListener {
                     0.08f, // lift it up by 0.08
                     0xE0C8C8C8, 0xE0C8C8C8, 0xE0C8C8C8, 0xE0C8C8C8);
         }
-    }
-
-    private void drawTrueVanillaBackground(@Nonnull GuiGraphics gr, Matrix4f pose,
-                                           float tooltipX, float tooltipY,
-                                           int tooltipWidth, int tooltipHeight) {
-        final int backgroundStart = sVanillaBackgroundStart;
-        final int backgroundEnd = sVanillaBackgroundEnd;
-        final int borderTop = sVanillaBorderStart;
-        final int borderBottom = sVanillaBorderEnd;
-
-        float left = tooltipX - 3;
-        float top = tooltipY - 3;
-        float right = tooltipX + tooltipWidth + 3;
-        float bottom = tooltipY + tooltipHeight + 3;
-
-        fillGrad(gr, pose, left - 1, top - 1, right + 1, bottom + 1, 0,
-                backgroundStart, backgroundStart, backgroundEnd, backgroundEnd);
-        fillGrad(gr, pose, left, top + 1, left + 1, bottom - 1, 0,
-                borderTop, borderTop, borderBottom, borderBottom);
-        fillGrad(gr, pose, right - 1, top + 1, right, bottom - 1, 0,
-                borderTop, borderTop, borderBottom, borderBottom);
-        fillGrad(gr, pose, left, top, right, top + 1, 0,
-                borderTop, borderTop, borderTop, borderTop);
-        fillGrad(gr, pose, left, bottom - 2, right, bottom - 1, 0,
-                borderBottom, borderBottom, borderBottom, borderBottom);
     }
 
     private void drawVanillaBackground(@Nonnull GuiGraphics gr, Matrix4f pose,

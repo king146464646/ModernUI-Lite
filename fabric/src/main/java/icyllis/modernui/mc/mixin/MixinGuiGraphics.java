@@ -66,7 +66,8 @@ public abstract class MixinGuiGraphics implements IModernGuiGraphics {
             at = @At(value = "INVOKE", target = "Ljava/util/List;stream()Ljava/util/stream/Stream;"), cancellable = true)
     private void onRenderTooltip(Font font, List<Component> components, Optional<TooltipComponent> tooltipComponent,
                                  int x, int y, CallbackInfo ci) {
-        if (TooltipRenderer.sTooltip && TooltipRenderer.sLineWrapping_FabricOnly) {
+        if (TooltipRenderer.sTooltip && TooltipRenderer.sLineWrapping_FabricOnly &&
+                TooltipRenderer.sStyle == Config.TooltipStyle.MODERN) {
             if (!components.isEmpty()) {
                 var transformedComponents = modernUI_MC$transformComponents(
                         font, components, tooltipComponent, x
@@ -125,15 +126,27 @@ public abstract class MixinGuiGraphics implements IModernGuiGraphics {
     private void onRenderTooltip(Font font, List<ClientTooltipComponent> components,
                                  int x, int y, ClientTooltipPositioner positioner,
                                  CallbackInfo ci) {
-        if (TooltipRenderer.sTooltip) {
-            if (!components.isEmpty()) {
+        if (TooltipRenderer.sTooltip && !components.isEmpty()) {
+            if (TooltipRenderer.sStyle == Config.TooltipStyle.MODERN) {
                 UIManager.getInstance().enqueueExtTooltip(modernUI_MC$tooltipStack,
                         (GuiGraphics) (Object) this,
                         components, x, y, font,
                         guiWidth(), guiHeight(), positioner);
                 ci.cancel();
+            } else {
+                UIManager.getInstance().getTooltipRenderer().beginVanillaTooltip(
+                        (GuiGraphics) (Object) this, components, font,
+                        x, y, guiWidth(), guiHeight(), positioner);
             }
         }
+    }
+
+    @Inject(method = "renderTooltipInternal", at = @At("RETURN"))
+    private void afterRenderTooltip(Font font, List<ClientTooltipComponent> components,
+                                    int x, int y, ClientTooltipPositioner positioner,
+                                    CallbackInfo ci) {
+        UIManager.getInstance().getTooltipRenderer()
+                .endVanillaTooltip((GuiGraphics) (Object) this);
     }
 
     @Override

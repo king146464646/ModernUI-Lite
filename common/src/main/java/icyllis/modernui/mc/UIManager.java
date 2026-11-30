@@ -997,6 +997,10 @@ public abstract class UIManager implements LifecycleOwner {
     // them at TAIL so late mixins (e.g. creative tab banners) cannot cover them.
     private final List<PendingTooltip> mPendingTooltips = new ArrayList<>(2);
 
+    public TooltipRenderer getTooltipRenderer() {
+        return mTooltipRenderer;
+    }
+
     public void enqueueExtTooltip(ItemStack itemStack,
                                   GuiGraphics graphics,
                                   List<ClientTooltipComponent> components,

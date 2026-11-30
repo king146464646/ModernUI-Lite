@@ -36,7 +36,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
-import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -263,28 +262,7 @@ public final class UIManagerForge extends UIManager implements LifecycleOwner {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     void onRenderTooltipH(@Nonnull RenderTooltipEvent.Pre event) {
-        if (TooltipRenderer.sTooltip) {
-            /*if (!(minecraft.font instanceof ModernFontRenderer)) {
-                ModernUI.LOGGER.fatal(MARKER, "Failed to hook FontRenderer, tooltip disabled");
-                TestHUD.sTooltip = false;
-                return;
-            }*/
-
-            if (TooltipRenderer.sStyle == Config.TooltipStyle.VANILLA) {
-                if (TooltipRenderer.sModTooltipColor) {
-                    // vanilla rendering is canceled below, so post the color event
-                    // ourselves to let mods customize the vanilla style background
-                    var color = ClientHooks.onRenderTooltipColor(event.getItemStack(), event.getGraphics(),
-                            event.getX(), event.getY(), event.getFont(), event.getComponents());
-                    TooltipRenderer.sVanillaBackgroundStart = color.getBackgroundStart();
-                    TooltipRenderer.sVanillaBackgroundEnd = color.getBackgroundEnd();
-                    TooltipRenderer.sVanillaBorderStart = color.getBorderStart();
-                    TooltipRenderer.sVanillaBorderEnd = color.getBorderEnd();
-                } else {
-                    TooltipRenderer.resetVanillaColors();
-                }
-            }
-
+        if (TooltipRenderer.sTooltip && TooltipRenderer.sStyle == Config.TooltipStyle.MODERN) {
             enqueueExtTooltip(event.getItemStack(), event.getGraphics(),
                     event.getComponents(),
                     event.getX(), event.getY(), event.getFont(),
@@ -299,7 +277,15 @@ public final class UIManagerForge extends UIManager implements LifecycleOwner {
     @SubscribeEvent(priority = EventPriority.LOW)
     void onRenderTooltipL(@Nonnull RenderTooltipEvent.Pre event) {
         if (TooltipRenderer.sTooltip) {
-            event.setCanceled(true);
+            if (TooltipRenderer.sStyle == Config.TooltipStyle.MODERN) {
+                event.setCanceled(true);
+            } else {
+                mTooltipRenderer.beginVanillaTooltip(event.getGraphics(),
+                        event.getComponents(), event.getFont(),
+                        event.getX(), event.getY(),
+                        event.getScreenWidth(), event.getScreenHeight(),
+                        event.getTooltipPositioner());
+            }
         }
     }
 

@@ -231,9 +231,8 @@ public final class ConfigImpl {
         public final ForgeConfigSpec.IntValue mBackgroundDuration;
         public final ForgeConfigSpec.IntValue mBlurRadius;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> mBackgroundColor;
-        public final ForgeConfigSpec.BooleanValue mTooltip;
         public final ForgeConfigSpec.EnumValue<Config.TooltipStyle> mTooltipStyle;
-        public final ForgeConfigSpec.BooleanValue mAllowModTooltipBackground;
+        public final ForgeConfigSpec.BooleanValue mTooltipAutoScroll;
         public final ForgeConfigSpec.BooleanValue mRoundedTooltip;
         public final ForgeConfigSpec.BooleanValue mCenterTooltipTitle;
         public final ForgeConfigSpec.BooleanValue mTooltipTitleBreak;
@@ -350,18 +349,14 @@ public final class ConfigImpl {
             builder.comment("Tooltip Config")
                     .push("tooltip");
 
-            mTooltip = builder.comment(
-                            "Whether to enable Modern UI enhanced tooltip, or back to vanilla default.")
-                    .define("enable", !ModernUIMod.isLegendaryTooltipsLoaded());
             mTooltipStyle = builder.comment(
                             "The tooltip appearance when Modern UI enhanced tooltip is enabled.",
-                            "VANILLA: Vanilla appearance, keeping automatic scrolling when out of screen.",
+                            "VANILLA: Vanilla appearance and rendering.",
                             "MODERN: Modern UI's own look and rendering optimizations.")
                     .defineEnum("style", Config.TooltipStyle.VANILLA);
-            mAllowModTooltipBackground = builder.comment(
-                            "Whether to allow mods to change the vanilla style tooltip background color",
-                            "through RenderTooltipEvent.Color. Only applies when the tooltip style is VANILLA.")
-                    .define("allowModTooltipBackground", true);
+            mTooltipAutoScroll = builder.comment(
+                            "Whether to automatically scroll the tooltip up and down when it is too tall to fit on the screen.")
+                    .define("autoScroll", true);
             mRoundedTooltip = builder.comment(
                             "Whether to use rounded tooltip shapes, or to use vanilla style.")
                     .define("roundedShape", true);
