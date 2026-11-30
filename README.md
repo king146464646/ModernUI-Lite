@@ -8,19 +8,18 @@
 * Window Mode
 * Inventory Pause
 * Play Music
-* Master Volume Multiplier
 * Game load notification sound
 ### If you need to use any of the above features, please use another mod instead.
 
 ### This project Other removed features:
 * Remove built-in fonts (you can still switch fonts, e.g. use system fonts or custom fonts)
-* Remove Color Emoji Option(but this is Enabled)
+* Remove Color Emoji Option(but it's Enabled)
+* Remove Modern Tooltip  Option(but But it still works for Modern Styles)
 
 ### This project add New Features:
 * Add Vanilla Font(Default)
 * Support Emoji 18(Unicode 18)
-* Add a Minecraft(Vanilla Tooltip) Modern Tooltip style (Default)(Supports automatic vertical scrolling when the content exceeds the screen)
-* Add Modern Tooltip Allow Mod Tooltip Background(Minecraft Tooltip style, NOT FABRIC)
+* Add a Minecraft(Vanilla Tooltip) Tooltip style (Default)(Supports automatic vertical scrolling when the content exceeds the screen)
 * Add emoji support to the settings page
 * Add flag emoji support
 * Add mouse preview tooltip for disabled options

@@ -263,7 +263,7 @@ public class CenterFragment2 extends Fragment {
         ModernUIMod.LOGGER.info(ModernUIMod.MARKER,
                 "[WindowDiag] nav button id={}, dp88={}, density={}, context={}",
                 id, button.dp(88),
-                button.getResources().getDisplayMetrics().density,
+                button.getContext().getResources().getDisplayMetrics().density,
                 button.getContext().getClass().getName());
 
         return button;
