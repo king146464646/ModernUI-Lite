@@ -580,10 +580,11 @@ public final class TooltipRenderer implements ScrollController.IListener {
             tooltipY = positioner.positionTooltip(screenWidth, screenHeight,
                     mouseX, mouseY, tooltipWidth, tooltipHeight).y();
         } else {
-            tooltipY = mouseY - TOOLTIP_SPACE;
-            if (tooltipY + tooltipHeight + 3 > screenHeight) {
-                tooltipY = screenHeight - tooltipHeight - 3;
+            int y = mouseY - TOOLTIP_SPACE;
+            if (y + tooltipHeight + 3 > screenHeight) {
+                y = screenHeight - tooltipHeight - 3;
             }
+            tooltipY = y;
         }
 
         final float maxScroll;
