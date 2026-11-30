@@ -1102,8 +1102,15 @@ public abstract class UIManager implements LifecycleOwner {
             return;
         }
         LOGGER.info(MARKER, "[WindowDiag] recreating view of {}", fragment.getClass().getName());
-        mFragmentController.getFragmentManager().beginTransaction()
+        var fm = mFragmentController.getFragmentManager();
+        // These must be separate transactions. In a single transaction the
+        // detach/attach pair cancels out before the fragment state is
+        // re-evaluated, so the view tree (including child fragments) is never
+        // destroyed and keeps the dp values of the old density.
+        fm.beginTransaction()
                 .detach(fragment)
+                .commitNow();
+        fm.beginTransaction()
                 .attach(fragment)
                 .commitNow();
     }

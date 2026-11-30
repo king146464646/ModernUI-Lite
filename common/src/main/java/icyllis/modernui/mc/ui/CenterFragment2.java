@@ -83,9 +83,11 @@ public class CenterFragment2 extends Fragment {
         base.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
         base.setDividerDrawable(ThemeControl.makeDivider(base, true));
 
+        RadioGroup buttonGroup;
+
         // NAV BUTTONS
         {
-            var buttonGroup = new RadioGroup(getContext());
+            buttonGroup = new RadioGroup(getContext());
             if (theme.resolveAttribute(R.ns, R.attr.colorSurfaceContainer, value, true))
                 buttonGroup.setBackground(theme.getResources().loadDrawable(value, null, theme));
             buttonGroup.setOrientation(LinearLayout.VERTICAL);
@@ -202,7 +204,7 @@ public class CenterFragment2 extends Fragment {
             });
 
             // restore the selected tab after a view recreation (e.g. GUI scale change)
-            buttonGroup.check(mCurrentTab);
+            // this is done after the tab container is attached, see below
 
             var params = new LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT);
             params.gravity = Gravity.CENTER;
@@ -219,6 +221,12 @@ public class CenterFragment2 extends Fragment {
 
         var params = new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT);
         base.setLayoutParams(params);
+
+        // Check the current tab only after the tab container has been added to
+        // the view tree. The listener replaces the child fragment immediately,
+        // and that transaction must be able to find the container by id.
+        buttonGroup.check(mCurrentTab);
+
         return base;
     }
 

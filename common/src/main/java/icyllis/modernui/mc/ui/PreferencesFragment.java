@@ -128,6 +128,9 @@ public class PreferencesFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable DataSet savedInstanceState) {
         var context = requireContext();
+        ModernUIMod.LOGGER.info(ModernUIMod.MARKER,
+                "[WindowDiag] PreferencesFragment view created, density={}, page={}",
+                context.getResources().getDisplayMetrics().density, mCurrentPage);
         var base = new FrameLayout(context);
         var pager = new ViewPager(context);
         {

@@ -14,7 +14,7 @@
 ### This project Other removed features:
 * Remove built-in fonts (you can still switch fonts, e.g. use system fonts or custom fonts)
 * Remove Color Emoji Option(but it's Enabled)
-* Remove Modern Tooltip  Option(but But it still works for Modern Styles)
+* Remove Modern Tooltip Option(but But it still works for Modern Styles)
 
 ### This project add New Features:
 * Add Vanilla Font(Default)
