@@ -55,6 +55,8 @@ public class CenterFragment2 extends Fragment {
     public static final Marker MARKER = MarkerManager.getMarker("Center");
     private static final int id_tab_container = 0x2002;
 
+    private int mCurrentTab = 1002;
+
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
@@ -66,11 +68,8 @@ public class CenterFragment2 extends Fragment {
     @Override
     public void onCreate(@Nullable DataSet savedInstanceState) {
         super.onCreate(savedInstanceState);
-        var ft = getChildFragmentManager().beginTransaction();
-        ft.replace(id_tab_container, PreferencesFragment.class, null, "preferences");
-        ft
-                .setReorderingAllowed(true)
-                .commit();
+        // the tab fragment is added from onCreateView, so that a view
+        // recreation triggered by a GUI scale change also recreates it
     }
 
     @Override
@@ -173,9 +172,8 @@ public class CenterFragment2 extends Fragment {
                         itemIconTint, itemRippleColor, activeIndicatorColor));
             }
 
-            buttonGroup.check(1002);
-
             buttonGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                mCurrentTab = checkedId;
                 var fm = getChildFragmentManager();
                 FragmentTransaction ft = null;
                 switch (checkedId) {
@@ -202,6 +200,9 @@ public class CenterFragment2 extends Fragment {
                             .commit();
                 }
             });
+
+            // restore the selected tab after a view recreation (e.g. GUI scale change)
+            buttonGroup.check(mCurrentTab);
 
             var params = new LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT);
             params.gravity = Gravity.CENTER;
