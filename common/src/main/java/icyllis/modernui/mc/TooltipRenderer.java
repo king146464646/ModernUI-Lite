@@ -79,7 +79,6 @@ public final class TooltipRenderer implements ScrollController.IListener {
     public static volatile boolean sRoundedShapes = true;
     public static volatile boolean sCenterTitle = true;
     public static volatile boolean sTitleBreak = true;
-    public static volatile boolean sAutoScroll = true;
     public static volatile int sArrowScrollFactor = 60;
 
     public volatile boolean mLayoutRTL;
@@ -95,7 +94,6 @@ public final class TooltipRenderer implements ScrollController.IListener {
 
     // vanilla tooltip scrolling
     private boolean mVanillaScrollPushed;
-    private float mVanillaScrollDir = 1;
 
     // arrow key movement
     private int mPendingArrowMove;
@@ -133,8 +131,8 @@ public final class TooltipRenderer implements ScrollController.IListener {
                 mScroller.scrollTo(0);
                 mScroller.abortAnimation();
                 mMarqueeEndMillis = timeMillis;
-                // default is auto scrolling
-                mMarqueeDir = sAutoScroll ? 1 : 0;
+                // default is auto scrolling when exact positioning is enabled
+                mMarqueeDir = sExactPositioning ? 1 : 0;
             }
             mFrameGap = false;
         } else {
@@ -147,7 +145,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
     }
 
     public void updateArrowMovement(int move) {
-        if (sArrowScrollFactor > 0) {
+        if (sExactPositioning && sArrowScrollFactor > 0) {
             mPendingArrowMove += move;
         }
     }
@@ -534,7 +532,7 @@ public final class TooltipRenderer implements ScrollController.IListener {
 
         mScroll = MathUtil.clamp(mScroll, 0, maxScroll);
 
-        if (sAutoScroll && mMarqueeDir != 0 &&
+        if (sExactPositioning && mMarqueeDir != 0 &&
                 mCurrTimeMillis - mMarqueeEndMillis >= MARQUEE_DELAY_MILLIS) {
             float t = MathUtil.clamp(0.5f * tooltipWidth / screenWidth, 0.0f, 0.5f);
             float baseMultiplier = (1.5f - t) * 0.01f;
@@ -568,6 +566,17 @@ public final class TooltipRenderer implements ScrollController.IListener {
         }
         mDraw = true;
 
+        if (!sExactPositioning) {
+            // Exact positioning is disabled: let the vanilla positioner place the
+            // tooltip (bottom-aligned when it is too tall) and do not scroll.
+            mScroller.scrollTo(0);
+            mScroller.abortAnimation();
+            mScroll = 0;
+            mMarqueeDir = 0;
+            mPendingArrowMove = 0;
+            return;
+        }
+
         int tooltipWidth = 0;
         int tooltipHeight = list.size() == 1 ? -2 : 0;
         for (var component : list) {
@@ -587,32 +596,18 @@ public final class TooltipRenderer implements ScrollController.IListener {
             tooltipY = y;
         }
 
-        final float maxScroll;
-        if (tooltipY - 3 < 0) {
-            // the top border of the tooltip is out of the screen, scroll down
-            maxScroll = 3 - tooltipY;
-            mVanillaScrollDir = 1;
-        } else if (tooltipY + tooltipHeight + 3 > screenHeight) {
-            // the bottom border of the tooltip is out of the screen, scroll up
-            maxScroll = tooltipY + tooltipHeight + 3 - screenHeight;
-            mVanillaScrollDir = -1;
-        } else {
-            maxScroll = 0;
-            mVanillaScrollDir = 1;
-        }
-
+        final float maxScroll = tooltipHeight + 6 - screenHeight;
         if (maxScroll > 0) {
             updateScroll(maxScroll, tooltipWidth, screenWidth, screenHeight);
             mScroll = MathUtil.clamp(mScroll, 0, maxScroll);
+            // Start from the top of the tooltip (mScroll == 0). Increasing mScroll
+            // moves the content up, so DOWN scrolls towards the bottom.
+            gr.pose().pushPose();
+            gr.pose().translate(0, 3 - tooltipY - mScroll, 0);
+            mVanillaScrollPushed = true;
         } else {
             mScroll = 0;
             mPendingArrowMove = 0;
-        }
-
-        if (mScroll > 0) {
-            gr.pose().pushPose();
-            gr.pose().translate(0, mVanillaScrollDir * mScroll, 0);
-            mVanillaScrollPushed = true;
         }
     }
 

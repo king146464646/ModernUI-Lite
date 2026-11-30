@@ -232,7 +232,6 @@ public final class ConfigImpl {
         public final ForgeConfigSpec.IntValue mBlurRadius;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> mBackgroundColor;
         public final ForgeConfigSpec.EnumValue<Config.TooltipStyle> mTooltipStyle;
-        public final ForgeConfigSpec.BooleanValue mTooltipAutoScroll;
         public final ForgeConfigSpec.BooleanValue mRoundedTooltip;
         public final ForgeConfigSpec.BooleanValue mCenterTooltipTitle;
         public final ForgeConfigSpec.BooleanValue mTooltipTitleBreak;
@@ -354,9 +353,6 @@ public final class ConfigImpl {
                             "VANILLA: Vanilla appearance and rendering.",
                             "MODERN: Modern UI's own look and rendering optimizations.")
                     .defineEnum("style", Config.TooltipStyle.VANILLA);
-            mTooltipAutoScroll = builder.comment(
-                            "Whether to automatically scroll the tooltip up and down when it is too tall to fit on the screen.")
-                    .define("autoScroll", true);
             mRoundedTooltip = builder.comment(
                             "Whether to use rounded tooltip shapes, or to use vanilla style.")
                     .define("roundedShape", true);

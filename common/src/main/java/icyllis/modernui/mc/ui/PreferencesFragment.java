@@ -644,17 +644,25 @@ public class PreferencesFragment extends Fragment {
                 })
                 .create(category);
 
-        new BooleanOption(context, "modernui.center.tooltip.autoScroll",
-                Config.CLIENT.mTooltipAutoScroll, onChanged)
-                .create(category);
+        final LinearLayout[] arrowScrollOption = new LinearLayout[1];
+        Runnable updateExactPositioningOptions = () -> {
+            ThemeControl.setViewAndChildrenEnabled(arrowScrollOption[0],
+                    Config.CLIENT.mExactTooltipPositioning.get(),
+                    I18n.get("modernui.disabled.exactPositioning"));
+        };
 
         new BooleanOption(context, "modernui.center.tooltip.exactPositioning",
-                Config.CLIENT.mExactTooltipPositioning, onChanged)
+                Config.CLIENT.mExactTooltipPositioning,
+                () -> {
+                    onChanged.run();
+                    updateExactPositioningOptions.run();
+                })
                 .create(category);
 
-        new IntegerOption(context, "modernui.center.tooltip.arrowScrollFactor",
+        arrowScrollOption[0] = new IntegerOption(context, "modernui.center.tooltip.arrowScrollFactor",
                 2, Config.CLIENT.mTooltipArrowScrollFactor, onChanged)
                 .create(category, 3);
+        updateExactPositioningOptions.run();
 
         var rest = new LinearLayout(context);
         rest.setOrientation(LinearLayout.VERTICAL);

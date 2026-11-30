@@ -92,7 +92,6 @@ public final class Config {
         public final ConfigItem<Integer> mBlurRadius;
         public final ConfigItem<List<? extends String>> mBackgroundColor;
         public final ConfigItem<TooltipStyle> mTooltipStyle;
-        public final ConfigItem<Boolean> mTooltipAutoScroll;
         public final ConfigItem<Boolean> mRoundedTooltip;
         public final ConfigItem<Boolean> mCenterTooltipTitle;
         public final ConfigItem<Boolean> mTooltipTitleBreak;
@@ -145,7 +144,6 @@ public final class Config {
             mBlurRadius = get(map, "mBlurRadius");
             mBackgroundColor = get(map, "mBackgroundColor");
             mTooltipStyle = get(map, "mTooltipStyle");
-            mTooltipAutoScroll = get(map, "mTooltipAutoScroll");
             mRoundedTooltip = get(map, "mRoundedTooltip");
             mCenterTooltipTitle = get(map, "mCenterTooltipTitle");
             mTooltipTitleBreak = get(map, "mTooltipTitleBreak");
@@ -228,9 +226,6 @@ public final class Config {
             TooltipRenderer.sTooltip = !ModernUIMod.isLegendaryTooltipsLoaded();
             if (mTooltipStyle != null) {
                 TooltipRenderer.sStyle = mTooltipStyle.get();
-            }
-            if (mTooltipAutoScroll != null) {
-                TooltipRenderer.sAutoScroll = mTooltipAutoScroll.get();
             }
 
             inColors = mTooltipFill.get();
