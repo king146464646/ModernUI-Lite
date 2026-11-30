@@ -178,7 +178,8 @@ public abstract class UIManager implements LifecycleOwner {
     protected UIManager() {
         //MuiModApi.addOnScrollListener(this::onScroll);
         MuiModApi.addOnScreenChangeListener(this::onScreenChange);
-        MuiModApi.addOnWindowResizeListener((width, height, guiScale, oldGuiScale) -> resize(width, height));
+        MuiModApi.addOnWindowResizeListener((width, height, guiScale, oldGuiScale) ->
+                resize(width, height, guiScale != oldGuiScale));
         MuiModApi.addOnPreKeyInputListener((window, keyCode, scanCode, action, mods) -> {
             if (window == minecraft.getWindow().getWindow()) {
                 onPreKeyInput(keyCode, scanCode, action, mods);
@@ -958,9 +959,39 @@ public abstract class UIManager implements LifecycleOwner {
      */
     @MainThread
     void resize(int width, int height) {
+        resize(width, height, false);
+    }
+
+    /**
+     * @param densityChanged whether the GUI scale (display density) changed, in which
+     *                       case the cached dp/sp pixel values in the current view tree
+     *                       are stale and the fragment view must be recreated.
+     */
+    @MainThread
+    void resize(int width, int height, boolean densityChanged) {
         if (mRoot != null) {
-            mRoot.mHandler.post(() -> mRoot.setFrame(width, height));
+            mRoot.mHandler.post(() -> {
+                mRoot.setFrame(width, height);
+                if (densityChanged) {
+                    recreateCurrentFragmentView();
+                }
+            });
         }
+    }
+
+    @UiThread
+    private void recreateCurrentFragmentView() {
+        if (mScreen == null) {
+            return;
+        }
+        var fragment = mScreen.getFragment();
+        if (fragment == null || fragment.getView() == null) {
+            return;
+        }
+        mFragmentController.getFragmentManager().beginTransaction()
+                .detach(fragment)
+                .attach(fragment)
+                .commitNow();
     }
 
     @UiThread

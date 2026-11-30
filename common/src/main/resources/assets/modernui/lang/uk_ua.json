@@ -74,6 +74,8 @@
   "modernui.center.tooltip.adaptiveColors.tooltip": "Застосовує адаптування рамок опису предметів до назви та цінності предмета.",
   "modernui.center.tooltip.borderCycle": "Швидкість зміни кольору",
   "modernui.center.tooltip.borderCycle.tooltip": "Якщо не дорівнює нулю, то це значення (в мілісекундах) задає тривалість переходу відтінку RGB",
+  "modernui.center.tooltip.lineWrapping": "Перенесення рядків тексту",
+  "modernui.center.tooltip.lineWrapping.tooltip": "Якщо ввімкнено, текст підказки, що перевищує ширину екрана, автоматично переноситься.",
   "modernui.center.text.textEngine": "Сучасний текстовий рушій",
   "modernui.center.text.textEngine.tooltip": "Він забезпечує високоякісну промальовку тексту, незалежні від роздільної здатності контурні шрифти, кольорові емодзі та належну підтримку Юнікоду тексту і макетів.\nЦе розширення під Minecraft інтерфейс, на сам Modern UI ця опція не впливає.",
   "modernui.center.text.enhancedTextField": "Зачароване текстове поле",

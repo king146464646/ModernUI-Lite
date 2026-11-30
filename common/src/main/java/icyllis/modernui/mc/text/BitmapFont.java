@@ -524,9 +524,20 @@ public class BitmapFont implements Font, AutoCloseable {
      * Colored sheets are drawn as-is. Must be paired with {@link #endGlyphDraw(Paint)}.
      */
     protected final void beginGlyphDraw(@Nonnull Paint paint) {
+        beginGlyphDraw(paint, false);
+    }
+
+    /**
+     * @param linear whether to use linear sampling. Only safe for fonts whose glyphs
+     *               have their own texture (e.g. {@link UnifontFont}), otherwise it
+     *               would bleed neighboring glyphs from the shared sheet.
+     */
+    protected final void beginGlyphDraw(@Nonnull Paint paint, boolean linear) {
         mSavedFilterMode = paint.getFilterMode();
         mSavedColorFilter = paint.getColorFilter();
-        paint.setFilterMode(ImageShader.FILTER_MODE_NEAREST);
+        paint.setFilterMode(linear
+                ? ImageShader.FILTER_MODE_LINEAR
+                : ImageShader.FILTER_MODE_NEAREST);
         if (mColorful) {
             return;
         }

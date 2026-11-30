@@ -96,6 +96,10 @@ public class PreferencesFragment extends Fragment {
     @Nullable
     View mShadowOffsetOption;
 
+    // Kept across view recreation (e.g. GUI scale change) so that the pager
+    // does not jump back to the first page.
+    private int mCurrentPage;
+
     void updateShadowOffsetOption() {
         if (mShadowOffsetOption != null) {
             boolean textEngineEnabled = !Boolean.parseBoolean(
@@ -130,6 +134,13 @@ public class PreferencesFragment extends Fragment {
             pager.setAdapter(this.new PreferencesAdapter());
             pager.setFocusableInTouchMode(true);
             pager.setKeyboardNavigationCluster(true);
+            pager.setCurrentItem(mCurrentPage, false);
+            pager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+                @Override
+                public void onPageSelected(int position) {
+                    mCurrentPage = position;
+                }
+            });
 
             OneShotPreDrawListener.add(pager, () -> {
                 var animator = ObjectAnimator.ofFloat(pager,
@@ -663,6 +674,10 @@ public class PreferencesFragment extends Fragment {
                 2, Config.CLIENT.mTooltipArrowScrollFactor, onChanged)
                 .create(category, 3);
         updateExactPositioningOptions.run();
+
+        new BooleanOption(context, "modernui.center.tooltip.lineWrapping",
+                Config.CLIENT.mTooltipLineWrapping, onChanged)
+                .create(category);
 
         var rest = new LinearLayout(context);
         rest.setOrientation(LinearLayout.VERTICAL);
