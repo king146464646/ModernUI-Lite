@@ -315,6 +315,14 @@ public class PreferencesFragment extends Fragment {
                     5, Config.CLIENT.mFramerateMinimized, onChanged)
                     .create(list, 3);
 
+            new FloatOption(context, "modernui.center.screen.masterVolumeInactive",
+                    Config.CLIENT.mMasterVolumeInactive, 100, onChanged)
+                    .create(list, 4);
+
+            new FloatOption(context, "modernui.center.screen.masterVolumeMinimized",
+                    Config.CLIENT.mMasterVolumeMinimized, 100, onChanged)
+                    .create(list, 4);
+
             content.addView(list);
         }
 

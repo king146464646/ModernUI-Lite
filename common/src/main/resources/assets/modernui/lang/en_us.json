@@ -61,6 +61,8 @@
   "modernui.center.screen.blurRadius": "Blur Radius",
   "modernui.center.screen.framerateInactive": "Framerate Limit (Window Inactive)",
   "modernui.center.screen.framerateMinimized": "Framerate Limit (Window Minimized)",
+  "modernui.center.screen.masterVolumeInactive": "Master Volume Multiplier (Window Inactive)",
+  "modernui.center.screen.masterVolumeMinimized": "Master Volume Multiplier (Window Minimized)",
   "modernui.center.view.scrollbarSize": "Scrollbar Size",
   "modernui.center.view.touchSlop": "Touch Slop",
   "modernui.center.view.hoverSlop": "Hover Slop",

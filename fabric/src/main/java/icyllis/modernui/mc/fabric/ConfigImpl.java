@@ -260,6 +260,8 @@ public final class ConfigImpl {
         //public final ModConfigSpec.BooleanValue mSecurePublicKey;
         public final ModConfigSpec.IntValue mFramerateInactive;
         public final ModConfigSpec.IntValue mFramerateMinimized;
+        public final ModConfigSpec.DoubleValue mMasterVolumeInactive;
+        public final ModConfigSpec.DoubleValue mMasterVolumeMinimized;
 
         public final ModConfigSpec.IntValue mScrollbarSize;
         public final ModConfigSpec.IntValue mTouchSlop;
@@ -343,6 +345,13 @@ public final class ConfigImpl {
                             "Framerate limit on window minimized, 0 = same as framerate inactive.",
                             "This value will be no greater than framerate inactive.")
                     .defineInRange("framerateMinimized", 0, 0, 255);
+            mMasterVolumeInactive = builder.comment(
+                            "Master volume multiplier on window inactive (out of focus or minimized), 1 = no change.")
+                    .defineInRange("masterVolumeInactive", 0.5, 0, 1);
+            mMasterVolumeMinimized = builder.comment(
+                            "Master volume multiplier on window minimized, 1 = same as master volume inactive.",
+                            "This value will be no greater than master volume inactive.")
+                    .defineInRange("masterVolumeMinimized", 0.25, 0, 1);
 
             builder.pop();
 

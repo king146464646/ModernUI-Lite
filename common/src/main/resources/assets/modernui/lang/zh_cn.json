@@ -61,6 +61,8 @@
   "modernui.center.screen.blurRadius": "模糊半径",
   "modernui.center.screen.framerateInactive": "帧率限制（窗口失焦时）",
   "modernui.center.screen.framerateMinimized": "帧率限制（窗口最小化时）",
+  "modernui.center.screen.masterVolumeInactive": "主音量倍数（窗口失焦时）",
+  "modernui.center.screen.masterVolumeMinimized": "主音量倍数（窗口最小化时）",
   "modernui.center.view.scrollbarSize": "滚动条尺寸",
   "modernui.center.view.touchSlop": "触摸阈值",
   "modernui.center.view.hoverSlop": "悬停阈值",

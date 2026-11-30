@@ -56,6 +56,8 @@
   "modernui.center.screen.blurRadius": "Радіус розмиття",
   "modernui.center.screen.framerateInactive": "Обмеження FPS (Без фокусу)",
   "modernui.center.screen.framerateMinimized": "Обмеження FPS (Згорнуто)",
+  "modernui.center.screen.masterVolumeInactive": "Множник гучності (Без фокусу)",
+  "modernui.center.screen.masterVolumeMinimized": "Множник гучності (Згорнуто)",
   "modernui.center.extension.smoothScrolling": "Плавне прокручування",
   "modernui.center.extension.smoothScrolling.tooltip": "Застосує плавне прокручування для списків вибору Vanilla та панелі Forge.",
   "modernui.center.tooltip.style": "Стиль підказок",

@@ -112,6 +112,8 @@ public final class Config {
         public final ConfigItem<Boolean> mRemoveTelemetry;
         public final ConfigItem<Integer> mFramerateInactive;
         public final ConfigItem<Integer> mFramerateMinimized;
+        public final ConfigItem<Double> mMasterVolumeInactive;
+        public final ConfigItem<Double> mMasterVolumeMinimized;
         public final ConfigItem<Integer> mScrollbarSize;
         public final ConfigItem<Integer> mTouchSlop;
         public final ConfigItem<Integer> mHoverSlop;
@@ -164,6 +166,8 @@ public final class Config {
             mRemoveTelemetry = get(map, "mRemoveTelemetry");
             mFramerateInactive = get(map, "mFramerateInactive");
             mFramerateMinimized = get(map, "mFramerateMinimized");
+            mMasterVolumeInactive = get(map, "mMasterVolumeInactive");
+            mMasterVolumeMinimized = get(map, "mMasterVolumeMinimized");
             mScrollbarSize = get(map, "mScrollbarSize");
             mTouchSlop = get(map, "mTouchSlop");
             mHoverSlop = get(map, "mHoverSlop");
@@ -199,6 +203,12 @@ public final class Config {
             BlurHandler.sFramerateMinimized = Math.min(
                     mFramerateMinimized.get(),
                     BlurHandler.sFramerateInactive
+            );
+
+            BlurHandler.sMasterVolumeInactive = mMasterVolumeInactive.get().floatValue();
+            BlurHandler.sMasterVolumeMinimized = Math.min(
+                    mMasterVolumeMinimized.get().floatValue(),
+                    BlurHandler.sMasterVolumeInactive
             );
 
             List<? extends String> inColors = mBackgroundColor.get();

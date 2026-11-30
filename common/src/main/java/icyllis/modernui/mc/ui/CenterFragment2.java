@@ -260,6 +260,12 @@ public class CenterFragment2 extends Fragment {
         var params = new LinearLayout.LayoutParams(button.dp(88), WRAP_CONTENT);
         button.setLayoutParams(params);
 
+        ModernUIMod.LOGGER.info(ModernUIMod.MARKER,
+                "[WindowDiag] nav button id={}, dp88={}, density={}, context={}",
+                id, button.dp(88),
+                button.getResources().getDisplayMetrics().density,
+                button.getContext().getClass().getName());
+
         return button;
     }
 }

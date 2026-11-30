@@ -60,6 +60,8 @@
   "modernui.center.screen.overrideVanillaBlur.tooltip": "When enabled, Vanilla 3-pass box blur will be replaced with Modern UI Gaussian blur, which will give you better blur quality and rendering performance.\nModern UI has lower CPU and GPU usage to achieve similar blur strength as Vanilla at the same frame rate, it's recommended that you enable this option.",  "modernui.center.screen.blurRadius": "模糊半徑",
   "modernui.center.screen.framerateInactive": "最大 FPS（視窗未聚焦時）",
   "modernui.center.screen.framerateMinimized": "最大 FPS（視窗最小化時）",
+  "modernui.center.screen.masterVolumeInactive": "主音量倍數（視窗未聚焦時）",
+  "modernui.center.screen.masterVolumeMinimized": "主音量倍數（視窗最小化時）",
   "modernui.center.view.scrollbarSize": "捲軸尺寸",
   "modernui.center.view.touchSlop": "觸控容差",
   "modernui.center.view.hoverSlop": "懸停容差",
