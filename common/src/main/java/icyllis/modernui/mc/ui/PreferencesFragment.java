@@ -675,9 +675,13 @@ public class PreferencesFragment extends Fragment {
                 .create(category, 3);
         updateExactPositioningOptions.run();
 
-        new BooleanOption(context, "modernui.center.tooltip.lineWrapping",
-                Config.CLIENT.mTooltipLineWrapping, onChanged)
-                .create(category);
+        // Forge/NeoForge already wrap tooltip components in their own
+        // ClientHooks, so this option is only exposed where the config exists.
+        if (Config.CLIENT.mTooltipLineWrapping != null) {
+            new BooleanOption(context, "modernui.center.tooltip.lineWrapping",
+                    Config.CLIENT.mTooltipLineWrapping, onChanged)
+                    .create(category);
+        }
 
         var rest = new LinearLayout(context);
         rest.setOrientation(LinearLayout.VERTICAL);

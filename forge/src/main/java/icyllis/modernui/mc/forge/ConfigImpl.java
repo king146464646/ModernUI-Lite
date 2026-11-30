@@ -245,7 +245,7 @@ public final class ConfigImpl {
         public final ForgeConfigSpec.DoubleValue mTooltipShadowAlpha;
         public final ForgeConfigSpec.BooleanValue mAdaptiveTooltipColors;
         public final ForgeConfigSpec.IntValue mTooltipArrowScrollFactor;
-        public final ForgeConfigSpec.BooleanValue mTooltipLineWrapping;
+        //public final ForgeConfigSpec.BooleanValue mTooltipLineWrapping;
         //public final ForgeConfigSpec.IntValue mTooltipDuration;
         public final ForgeConfigSpec.BooleanValue mDing;
         public final ForgeConfigSpec.ConfigValue<String> mDingSound;
@@ -420,9 +420,9 @@ public final class ConfigImpl {
                             "Amount to scroll the tooltip in response to a arrow key pressed event.")
                     .defineInRange("arrowScrollFactor", 60, TOOLTIP_ARROW_SCROLL_FACTOR_MIN,
                             TOOLTIP_ARROW_SCROLL_FACTOR_MAX);
-            mTooltipLineWrapping = builder.comment(
+            /*mTooltipLineWrapping = builder.comment(
                             "Provide line wrapping and optimization for tooltip components.")
-                    .define("lineWrapping", true);
+                    .define("lineWrapping", true);*/
 
             builder.pop();
 
