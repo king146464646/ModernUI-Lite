@@ -68,11 +68,21 @@ public class ClampingScrollView extends ScrollView {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
         if (getChildCount() > 0 && mChildMaxWidth > 0) {
-            // constrain the direct child
+            // constrain the direct child, but never wider than the space we
+            // actually have now (the window may have been restored from maximized)
             final View child = getChildAt(0);
 
+            int maxWidth = mChildMaxWidth;
+            if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                int available = MeasureSpec.getSize(widthMeasureSpec)
+                        - getPaddingLeft() - getPaddingRight();
+                if (available > 0) {
+                    maxWidth = Math.min(maxWidth, available);
+                }
+            }
+
             int childWidth = child.getMeasuredWidth();
-            int clampedWidth = Math.min(childWidth, mChildMaxWidth);
+            int clampedWidth = Math.min(childWidth, maxWidth);
 
             if (childWidth != clampedWidth) {
                 var newWidthSpec = MeasureSpec.makeMeasureSpec(clampedWidth, MeasureSpec.EXACTLY);

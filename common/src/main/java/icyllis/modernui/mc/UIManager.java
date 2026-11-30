@@ -115,6 +115,12 @@ public abstract class UIManager implements LifecycleOwner {
     // the view root impl
     protected volatile ViewRootImpl mRoot;
 
+    // the last window size pushed to the UI thread; checked every frame so that
+    // a missed platform resize callback cannot leave the root view at a stale size
+    private volatile int mFrameWidth = -1;
+    private volatile int mFrameHeight = -1;
+    private volatile int mFrameGuiScale = -1;
+
     // the top-level view of the window
     protected WindowGroup mDecor;
     private FragmentContainerView mFragmentContainerView;
@@ -178,8 +184,7 @@ public abstract class UIManager implements LifecycleOwner {
     protected UIManager() {
         //MuiModApi.addOnScrollListener(this::onScroll);
         MuiModApi.addOnScreenChangeListener(this::onScreenChange);
-        MuiModApi.addOnWindowResizeListener((width, height, guiScale, oldGuiScale) ->
-                resize(width, height, guiScale != oldGuiScale));
+        MuiModApi.addOnWindowResizeListener(this::resize);
         MuiModApi.addOnPreKeyInputListener((window, keyCode, scanCode, action, mods) -> {
             if (window == minecraft.getWindow().getWindow()) {
                 onPreKeyInput(keyCode, scanCode, action, mods);
@@ -910,6 +915,16 @@ public abstract class UIManager implements LifecycleOwner {
         int width = minecraft.getWindow().getWidth();
         int height = minecraft.getWindow().getHeight();
 
+        // A window may be restored from maximized without the platform resize
+        // callback reaching us (seen on NeoForge). Poll the real framebuffer
+        // size once per frame so the UI can never stay at a stale size.
+        int guiScale = (int) mWindow.getGuiScale();
+        if (width > 0 && height > 0 &&
+                (width != mFrameWidth || height != mFrameHeight ||
+                        guiScale != mFrameGuiScale)) {
+            requestResize(width, height, guiScale != mFrameGuiScale, guiScale);
+        }
+
         RenderSystem.viewport(0, 0, width, height);
 
         if (surface != null) {
@@ -959,24 +974,51 @@ public abstract class UIManager implements LifecycleOwner {
      */
     @MainThread
     void resize(int width, int height) {
-        resize(width, height, false);
+        final int guiScale = (int) mWindow.getGuiScale();
+        resize(width, height, guiScale, guiScale);
     }
 
     /**
-     * @param densityChanged whether the GUI scale (display density) changed, in which
-     *                       case the cached dp/sp pixel values in the current view tree
-     *                       are stale and the fragment view must be recreated.
+     * Called when the game window size or the GUI scale changed.
+     *
+     * @param guiScale the new GUI scale, which may not be visible in
+     *                 {@link Window#getGuiScale()} yet when called from the
+     *                 {@code setGuiScale} injection point
+     * @param oldGuiScale the previous GUI scale
      */
     @MainThread
-    void resize(int width, int height, boolean densityChanged) {
-        if (mRoot != null) {
-            mRoot.mHandler.post(() -> {
-                mRoot.setFrame(width, height);
-                if (densityChanged) {
-                    recreateCurrentFragmentView();
-                }
-            });
+    void resize(int width, int height, int guiScale, int oldGuiScale) {
+        requestResize(width, height, guiScale != oldGuiScale, guiScale);
+    }
+
+    /**
+     * Queues a resize for the UI thread. May be called from the render thread,
+     * e.g. as a fallback when a platform resize callback was missed.
+     *
+     * @param densityChanged whether the GUI scale (display density) changed, in which
+     *                       case the cached dp/sp pixel values in the current view tree
+     *                       are stale and the fragment view must be recreated
+     */
+    private void requestResize(int width, int height, boolean densityChanged, int guiScale) {
+        final ViewRootImpl root = mRoot;
+        if (root == null) {
+            return;
         }
+        mFrameWidth = width;
+        mFrameHeight = height;
+        mFrameGuiScale = guiScale;
+        root.mHandler.post(() -> {
+            root.setFrame(width, height);
+            // setFrame() only requests layout when the size actually changed,
+            // but a fragment view may still hold an old measured size after a
+            // missed pass, so always force a fresh layout here.
+            if (mDecor != null) {
+                mDecor.requestLayout();
+            }
+            if (densityChanged) {
+                recreateCurrentFragmentView();
+            }
+        });
     }
 
     @UiThread

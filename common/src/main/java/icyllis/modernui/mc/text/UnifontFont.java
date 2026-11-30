@@ -234,10 +234,8 @@ public class UnifontFont extends BitmapFont {
         float dstTop = Math.round(y - getAscent() * scaleUp);
         float dstRight = dstLeft + SPRITE_WIDTH * getScaleFactor() * scaleUp;
         float dstBottom = dstTop + SPRITE_HEIGHT * getScaleFactor() * scaleUp;
-        // Each glyph has its own texture, so linear sampling only smooths the
-        // glyph edges. This avoids jagged strokes when the 16px glyph is drawn
-        // at a non-integer scale (e.g. 0.5 * GUI scale).
-        beginGlyphDraw(paint, true);
+        // nearest sampling, linear would blur the glyph
+        beginGlyphDraw(paint);
         try {
             canvas.drawImage(image, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT,
                     dstLeft, dstTop, dstRight, dstBottom, paint);
