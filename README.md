@@ -12,9 +12,9 @@
 ### If you need to use any of the above features, please use another mod instead.
 
 ### This project Other removed features:
-* Remove built-in fonts (you can still switch fonts, e.g. use system fonts or custom fonts)
-* Remove Color Emoji Option(but it's Enabled)
-* Remove Modern Tooltip Option(but But it still works for Modern Styles)
+* Remove built-in fonts (You can still switch fonts, e.g. use system fonts or custom fonts)
+* Remove Color Emoji Option(But it's Enabled)
+* Remove Modern Tooltip Option(But it still works for Modern Styles)
 
 ### This project add New Features:
 * Add Vanilla Font(Default)
