@@ -393,8 +393,9 @@ public abstract class ModernUIClient extends ModernUI {
                     }
                 }
             }
+        } else if (emojiFont != null) {
+            families.add(new FontFamily(emojiFont));
         }
-        Set<FontFamily> loaded = new LinkedHashSet<>();
         String first = sFirstFontFamily;
         List<? extends String> configs = sFallbackFontFamilyList;
         if (first != null || configs != null) {
@@ -405,21 +406,11 @@ public abstract class ModernUIClient extends ModernUI {
             if (first != null) {
                 fallbacks.remove(first);
             }
-            loadFonts(first, fallbacks, loaded,
+            loadFonts(first, fallbacks, families,
                     firstSetter, firstLoad);
         }
-        for (FontFamily family : loaded) {
-            if (!(family.getClosestMatch(FontPaint.NORMAL) instanceof UnifontFont)) {
-                families.add(family);
-            }
-        }
-        if (emojiFont != null) {
+        if (emojiFont != null && resourcePackFirst) {
             families.add(new FontFamily(emojiFont));
-        }
-        for (FontFamily family : loaded) {
-            if (family.getClosestMatch(FontPaint.NORMAL) instanceof UnifontFont) {
-                families.add(family);
-            }
         }
         return Typeface.createTypeface(families.toArray(new FontFamily[0]));
     }
