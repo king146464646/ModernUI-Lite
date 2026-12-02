@@ -39,6 +39,7 @@ import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -194,15 +195,15 @@ public class FontResourceManager implements PreparableReloadListener {
      * they are never registered as glyphs, input sequences are redirected
      * to the target image's glyph ID. Keep in sync with the emoji assets.
      */
-    private static final Map<String, String> FLAG_REDIRECTS = Map.of(
-            "1f1e7_1f1fb", "1f1f3_1f1f4",
-            "1f1e8_1f1f5", "1f1eb_1f1f7",
-            "1f1e9_1f1ec", "1f1ee_1f1f4",
-            "1f1ea_1f1e6", "1f1ea_1f1f8",
-            "1f1ed_1f1f2", "1f1e6_1f1fa",
-            "1f1f2_1f1eb", "1f1eb_1f1f7",
-            "1f1f8_1f1ef", "1f1f3_1f1f4",
-            "1f1fa_1f1f2", "1f1fa_1f1f8"
+    private static final Set<String> FLAG_PLACEHOLDERS = Set.of(
+            "1f1e7_1f1fb",
+            "1f1e8_1f1f5",
+            "1f1e9_1f1ec",
+            "1f1ea_1f1e6",
+            "1f1ed_1f1f2",
+            "1f1f2_1f1eb",
+            "1f1f8_1f1ef",
+            "1f1fa_1f1f2"
     );
 
     // ASYNC
@@ -218,7 +219,7 @@ public class FontResourceManager implements PreparableReloadListener {
             }
             var fileName = path[path.length - 1];
             var name = fileName.substring(0, fileName.length() - 4);
-            if (FLAG_REDIRECTS.containsKey(name)) {
+            if (FLAG_PLACEHOLDERS.contains(name)) {
                 // registered as a redirect to another image below
                 continue;
             }
@@ -234,12 +235,24 @@ public class FontResourceManager implements PreparableReloadListener {
                 putPlainFlag(map, sequence, gid);
             }
         }
-        for (var redirect : FLAG_REDIRECTS.entrySet()) {
-            String input = buildEmojiSequence(redirect.getKey());
-            String target = buildEmojiSequence(redirect.getValue());
+        for (var placeholder : FLAG_PLACEHOLDERS) {
+            String targetName;
+            try (var reader = resources.openAsReader(
+                    ModernUIMod.location("emoji/" + placeholder + ".png"))) {
+                targetName = reader.readLine();
+            } catch (IOException ignored) {
+                continue;
+            }
+            if (targetName == null) {
+                continue;
+            }
+            targetName = targetName.trim();
+            if (targetName.endsWith(".png")) {
+                targetName = targetName.substring(0, targetName.length() - 4);
+            }
+            String input = buildEmojiSequence(placeholder);
+            String target = buildEmojiSequence(targetName);
             if (input == null || target == null || !map.containsKey(target)) {
-                LOGGER.warn(GlyphManager.MARKER, "Cannot redirect emoji '{}' to '{}'",
-                        redirect.getKey(), redirect.getValue());
                 continue;
             }
             int gid = map.get(target);

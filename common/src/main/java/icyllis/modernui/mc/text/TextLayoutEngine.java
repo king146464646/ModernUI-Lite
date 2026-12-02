@@ -510,10 +510,15 @@ public class TextLayoutEngine extends FontResourceManager
                     }
                 }
             }
+            LinkedHashSet<FontFamily> selectedUnicodeFonts = new LinkedHashSet<>();
             if (!ModernUIClient.isVanillaFontSelected()) {
                 for (FontFamily family : ModernUI.getSelectedTypeface().getFamilies()) {
                     if (resourcePackFirst &&
                             family.getClosestMatch(FontPaint.NORMAL) instanceof EmojiFont) {
+                        continue;
+                    }
+                    if (family.getClosestMatch(FontPaint.NORMAL) instanceof UnifontFont) {
+                        selectedUnicodeFonts.add(family);
                         continue;
                     }
                     composed.add(family);
@@ -527,6 +532,7 @@ public class TextLayoutEngine extends FontResourceManager
                 composed.add(emojiFamily);
             }
             composed.addAll(unicodeFonts);
+            composed.addAll(selectedUnicodeFonts);
             if (composed.isEmpty()) {
                 mFontCollections.put(Minecraft.DEFAULT_FONT, ModernUI.getSelectedTypeface());
             } else {
