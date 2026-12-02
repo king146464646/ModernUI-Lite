@@ -285,10 +285,6 @@ public class FontResourceManager implements PreparableReloadListener {
                     return null;
                 }
                 boolean ec = Emoji.isEmoji(c);
-                boolean ecc = isEmoji_ModernUnicodeWorkaround(c);
-                if (i == 0 && !ec && !ecc) {
-                    return null;
-                }
                 cps[n++] = c;
                 // require vs16 for color emoji, otherwise grayscale
                 if (ec && !Emoji.isEmojiPresentation(c)) {
@@ -337,23 +333,6 @@ public class FontResourceManager implements PreparableReloadListener {
             LOGGER.warn(GlyphManager.MARKER, "Failed to load emoji: {}", location, e);
             return null;
         }
-    }
-
-    //FIXME Minecraft 1.21.1 still uses ICU-73.2, but Unicode 16 CLDR was added in ICU-76;
-    // remove once the bundled ICU data catches up
-    static boolean isEmoji_ModernUnicodeWorkaround(int codePoint) {
-        return codePoint == 0x1F6D8 || codePoint == 0x1F6D9 ||
-                codePoint == 0x1FA89 || codePoint == 0x1FA8A ||
-                codePoint == 0x1FA8B || codePoint == 0x1FA8C ||
-                codePoint == 0x1FA8D || codePoint == 0x1FA8E ||
-                codePoint == 0x1FA8F || codePoint == 0x1FABE ||
-                codePoint == 0x1FAC6 || codePoint == 0x1FAC8 ||
-                codePoint == 0x1FACC || codePoint == 0x1FACD ||
-                codePoint == 0x1FADC || codePoint == 0x1FADD ||
-                codePoint == 0x1FADF || codePoint == 0x1FAE9 ||
-                codePoint == 0x1FAEA || codePoint == 0x1FAEB ||
-                codePoint == 0x1FAEF || codePoint == 0x1FAF9 ||
-                codePoint == 0x1FAFA;
     }
 
     /**
