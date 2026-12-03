@@ -134,6 +134,17 @@ public class PreferencesFragment extends Fragment {
         }
     }
 
+    @Nullable
+    View mResourcePackEmojiOption;
+
+    void updateResourcePackEmojiOption() {
+        if (mResourcePackEmojiOption != null) {
+            boolean colorEmoji = Config.CLIENT.mUseColorEmoji.get();
+            ThemeControl.setViewAndChildrenEnabled(mResourcePackEmojiOption, colorEmoji,
+                    colorEmoji ? null : I18n.get("modernui.disabled.colorEmojiOff"));
+        }
+    }
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable DataSet savedInstanceState) {
@@ -499,6 +510,7 @@ public class PreferencesFragment extends Fragment {
                     }
                     updateShadowOffsetOption();
                     updateResourcePackFontOption();
+                    updateResourcePackEmojiOption();
                 };
                 onFontChanged.run();
                 value.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
@@ -557,12 +569,24 @@ public class PreferencesFragment extends Fragment {
                 category.addView(option);
             }
 
-            new BooleanOption(context, "modernui.center.font.resourcePackEmoji",
-                    Config.CLIENT.mAllowResourcePackEmoji, () -> {
+            new BooleanOption(context, "modernui.center.font.colorEmoji",
+                    Config.CLIENT.mUseColorEmoji, () -> {
                 mOnClientConfigChanged.run();
                 reloadDefaultTypeface(context, null);
+                updateResourcePackEmojiOption();
             })
                     .create(category);
+
+            {
+                var option = new BooleanOption(context, "modernui.center.font.resourcePackEmoji",
+                        Config.CLIENT.mAllowResourcePackEmoji, () -> {
+                    mOnClientConfigChanged.run();
+                    reloadDefaultTypeface(context, null);
+                })
+                        .create(category);
+                mResourcePackEmojiOption = option;
+                updateResourcePackEmojiOption();
+            }
 
             category.addView(createStringListOption(context, "modernui.center.font.fontRegistrationList",
                     Config.CLIENT.mFontRegistrationList, () -> {

@@ -131,6 +131,7 @@ public final class Config {
         public final ConfigItem<String> mFirstFontFamily;
         public final ConfigItem<List<? extends String>> mFallbackFontFamilyList;
         public final ConfigItem<List<? extends String>> mFontRegistrationList;
+        public final ConfigItem<Boolean> mUseColorEmoji;
         public final ConfigItem<Boolean> mAllowResourcePackEmoji;
         public final ConfigItem<Boolean> mAllowResourcePackFont;
         public final ConfigItem<Boolean> mLinearMetrics;
@@ -185,6 +186,7 @@ public final class Config {
             mFirstFontFamily = get(map, "mFirstFontFamily");
             mFallbackFontFamilyList = get(map, "mFallbackFontFamilyList");
             mFontRegistrationList = get(map, "mFontRegistrationList");
+            mUseColorEmoji = get(map, "mUseColorEmoji");
             mAllowResourcePackEmoji = get(map, "mAllowResourcePackEmoji");
             mAllowResourcePackFont = get(map, "mAllowResourcePackFont");
             mLinearMetrics = get(map, "mLinearMetrics");
@@ -350,6 +352,7 @@ public final class Config {
                 });
             }
 
+            ModernUIClient.sUseColorEmoji = mUseColorEmoji.get();
             ModernUIClient.sAllowResourcePackEmoji = mAllowResourcePackEmoji.get();
             ModernUIClient.sAllowResourcePackFont = mAllowResourcePackFont.get();
             ModernUIClient.sEmojiShortcodes = mEmojiShortcodes.get();

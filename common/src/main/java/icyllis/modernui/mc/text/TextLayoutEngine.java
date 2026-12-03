@@ -498,9 +498,10 @@ public class TextLayoutEngine extends FontResourceManager
                 }
             }
             LinkedHashSet<FontFamily> composed = new LinkedHashSet<>();
-            EmojiFont emojiFont = getEmojiFont();
+            boolean colorEmoji = ModernUIClient.sUseColorEmoji;
+            EmojiFont emojiFont = colorEmoji ? getEmojiFont() : null;
             FontFamily emojiFamily = emojiFont != null ? new FontFamily(emojiFont) : null;
-            boolean resourcePackFirst = ModernUIClient.sAllowResourcePackEmoji;
+            boolean resourcePackFirst = colorEmoji && ModernUIClient.sAllowResourcePackEmoji;
             if (resourcePackFirst) {
                 // resource pack emoji (vanilla font definitions) match first,
                 // so they win over the selected typeface and text fonts
@@ -512,7 +513,9 @@ public class TextLayoutEngine extends FontResourceManager
             }
             if (!ModernUIClient.isVanillaFontSelected()) {
                 for (FontFamily family : ModernUI.getSelectedTypeface().getFamilies()) {
-                    if (resourcePackFirst &&
+                    // Skip color emoji from the selected typeface when color
+                    // emoji is disabled, so the grayscale fallback is used.
+                    if ((resourcePackFirst || !colorEmoji) &&
                             family.getClosestMatch(FontPaint.NORMAL) instanceof EmojiFont) {
                         continue;
                     }
@@ -685,8 +688,10 @@ public class TextLayoutEngine extends FontResourceManager
 
     private boolean isResourcePackEmojiExcluded(@Nonnull FontFamily family) {
         // resource pack emoji provided through vanilla font definitions are
-        // governed by the separate allowResourcePackEmoji option
-        return !ModernUIClient.sAllowResourcePackEmoji &&
+        // governed by the separate allowResourcePackEmoji option, and they are
+        // never used when the color emoji option is disabled
+        return (!ModernUIClient.sUseColorEmoji ||
+                !ModernUIClient.sAllowResourcePackEmoji) &&
                 mResourcePackFamilies.contains(family) &&
                 family.isColorEmojiFont();
     }
@@ -1017,6 +1022,13 @@ public class TextLayoutEngine extends FontResourceManager
             for (var e : bundle.families.entrySet()) {
                 var filter = e.getValue();
                 if (e.getKey() instanceof FontFamily family) {
+                    // Skip color emoji from resource packs entirely when the
+                    // color emoji option is disabled.
+                    if (!ModernUIClient.sUseColorEmoji &&
+                            bundle.resourcePackFamilies.contains(family) &&
+                            family.isColorEmojiFont()) {
+                        continue;
+                    }
                     set.add(family);
                     real.add(family);
                     filters.merge(family, filter, (old, neu) -> neu.merge(old));

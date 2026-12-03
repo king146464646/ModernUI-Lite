@@ -279,6 +279,7 @@ public final class ConfigImpl {
         public final ModConfigSpec.ConfigValue<String> mFirstFontFamily;
         public final ModConfigSpec.ConfigValue<List<? extends String>> mFallbackFontFamilyList;
         public final ModConfigSpec.ConfigValue<List<? extends String>> mFontRegistrationList;
+        public final ModConfigSpec.BooleanValue mUseColorEmoji;
         public final ModConfigSpec.BooleanValue mAllowResourcePackEmoji;
         public final ModConfigSpec.BooleanValue mAllowResourcePackFont;
         public final ModConfigSpec.BooleanValue mLinearMetrics;
@@ -553,6 +554,9 @@ public final class ConfigImpl {
                             "System requires random access to these files, you should not remove them while running.",
                             "This is only read once when the game is loaded, i.e. registration.")
                     .defineList("fontRegistrationList", ArrayList::new, s -> true);
+            mUseColorEmoji = builder.comment(
+                            "Whether to use Google Noto Color Emoji, otherwise grayscale emoji (faster).")
+                    .define("useColorEmoji", true);
             mAllowResourcePackEmoji = builder.comment(
                             "Whether to allow resource packs to provide emoji through vanilla font definitions.",
                             "When enabled, emoji from resource packs take priority over Modern UI's built-in emoji.")

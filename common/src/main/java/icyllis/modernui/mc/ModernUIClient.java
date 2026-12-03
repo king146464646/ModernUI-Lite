@@ -90,6 +90,7 @@ public abstract class ModernUIClient extends ModernUI {
 
     public static volatile boolean sRemoveTelemetrySession;
     public static volatile float sFontScale = 1;
+    public static volatile boolean sUseColorEmoji = true;
     public static volatile boolean sAllowResourcePackEmoji = true;
     public static volatile boolean sAllowResourcePackFont = true;
     public static volatile boolean sEmojiShortcodes = true;
@@ -378,10 +379,11 @@ public abstract class ModernUIClient extends ModernUI {
             @Nonnull Consumer<FontFamily> firstSetter,
             boolean firstLoad) {
         Set<FontFamily> families = new LinkedHashSet<>();
-        var emojiFont = FontResourceManager.getInstance().getEmojiFont();
+        boolean colorEmoji = sUseColorEmoji;
+        var emojiFont = colorEmoji ? FontResourceManager.getInstance().getEmojiFont() : null;
         // same semantics as TextLayoutEngine, the resource pack emoji (vanilla
         // font definitions) match first, the built-in emoji font is the fallback
-        boolean resourcePackFirst = sAllowResourcePackEmoji;
+        boolean resourcePackFirst = colorEmoji && sAllowResourcePackEmoji;
         if (resourcePackFirst) {
             if (FontResourceManager.getInstance() instanceof TextLayoutEngine engine) {
                 FontFamily[] vanilla = engine.getVanillaTypefaceFamilies();
