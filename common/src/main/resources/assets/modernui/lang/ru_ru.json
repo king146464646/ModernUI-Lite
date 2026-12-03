@@ -121,9 +121,10 @@
   "modernui.center.text.bidiHeuristicAlgo": "BiDi Text Heuristic Algorithm",
   "modernui.center.text.cacheLifespan": "Layout Cache Lifespan",
   "modernui.center.text.rehashThreshold": "Cache Rehash Threshold",
-  "modernui.center.font.firstFont": "Preferred Font Family",
   "modernui.center.font.chooseFont": "Choose a Font…",
-  "modernui.center.font.openFontFile": "Open a Font File",
+  "modernui.center.font.mode.default": "По умолчанию",
+  "modernui.center.font.mode.system": "Системный",
+  "modernui.center.font.mode.custom": "Пользовательский",
   "modernui.center.font.fallbackFonts": "Fallback Font Family List",
   "modernui.center.font.fallbackFonts.tooltip": "A set of fallback font families for the default typeface list.\nOutline fonts (TrueType/OpenType) are supported, each line can be one of the following two cases:\n1) Font family name in English for registered fonts, for instance: Segoe UI\n2) Absolute path for font files on your PC, for instance: D:/Fonts/Andy Bold.ttf\nNote that for TTC/OTC font, it's recommended to register it and select one of font families. Otherwise, only the first font family in the TrueType/OpenType Collection will be used.",
   "modernui.center.font.resourcePackFont": "Шрифты из пакетов ресурсов",
@@ -167,6 +168,7 @@
   "gui.modernui.dont_show_again": "Don't show again",
   "gui.modernui.preset_s": "Preset %s",
   "gui.modernui.configValue": "Config Value",
+  "gui.modernui.browseFiles": "Обзор файлов",
   "gui.modernui.restart_to_work": "Restart the game for settings to take effect",
   "gui.modernui.font_reloaded": "Reloaded default typeface list"
 }

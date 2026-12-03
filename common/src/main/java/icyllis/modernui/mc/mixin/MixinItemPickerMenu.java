@@ -44,4 +44,11 @@ public abstract class MixinItemPickerMenu {
         // prefetched. Clamp it so the last page never starts below the list.
         cir.setReturnValue(Math.min(row, Math.max(rowCount, 0)));
     }
+
+    @Inject(method = "getScrollForRowIndex", at = @At("HEAD"), cancellable = true)
+    private void modernui$getScrollForRowIndex(int row, CallbackInfoReturnable<Float> cir) {
+        if (calculateRowCount() <= 0) {
+            cir.setReturnValue(0.0f);
+        }
+    }
 }

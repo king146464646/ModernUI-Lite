@@ -142,6 +142,13 @@ public abstract class MixinCreativeModeInventoryScreen
             return;
         }
 
+        if (!Float.isFinite(scrollOffs)) {
+            scrollOffs = 0.0f;
+        }
+        if (!Float.isFinite(modernui$smoothScrollOffs)) {
+            modernui$smoothScrollOffs = scrollOffs;
+        }
+
         final int ix = x + 8;
         final int iy = y + 17;
         final int iu = u + 8;
@@ -173,21 +180,22 @@ public abstract class MixinCreativeModeInventoryScreen
             modernui$smoothScrollOffs = scrollOffs;
         }
 
-        float rowCount = modernui$calculateRowCount();
+        final float rowCount = modernui$calculateRowCount();
         if (rowCount > 0) {
-            // At the very bottom there is no next row to prefetch. Keeping the
-            // extra row here would shift the list down and show one blank row.
-            if (modernui$smoothScrollOffs > 0.0f && modernui$smoothScrollOffs < 1.0f &&
+            // Do not prefetch a row past the last page.
+            if (modernui$smoothScrollOffs > 0.0f &&
+                    modernui$smoothScrollOffs + 1.0f / rowCount < 1.0f &&
                     modernui$renderMouseY - y > 60) {
                 modernui$rowOffset = 1;
             } else {
                 modernui$rowOffset = 0;
             }
-            rowCount = modernui$rowOffset / rowCount;
         } else {
             modernui$rowOffset = 0;
         }
-        menu.scrollTo(modernui$smoothScrollOffs + rowCount);
+
+        final int currRow = (int) (modernui$smoothScrollOffs * modernui$calculateRowCount());
+        modernui$scrollToRow(currRow, modernui$rowOffset);
 
         modernui$mouseInBounds = modernui$renderMouseX >= ix && modernui$renderMouseX < ix + iwidth &&
                 modernui$renderMouseY >= iy && modernui$renderMouseY < iy + iheight;
@@ -205,11 +213,13 @@ public abstract class MixinCreativeModeInventoryScreen
         // Draw the row that is partially revealed at the top or bottom.
         graphics.pose().pushPose();
         graphics.pose().translate(0.0f, modernui$getDrawOffset(), 0.0f);
-        final int currRow = (int) (modernui$smoothScrollOffs * modernui$calculateRowCount());
         final int fromIndex = (currRow + 5 - modernui$rowOffset * 5) * 9;
         for (int i = fromIndex; i >= 0 && i < menu.items.size() && i < fromIndex + 9; i++) {
             ItemStack item = menu.items.get(i);
-            graphics.renderItem(item, x + 9 + i % 9 * 18, y + 6 * 18 - modernui$rowOffset * 6 * 18);
+            final int itemX = x + 9 + i % 9 * 18;
+            final int itemY = y + 6 * 18 - modernui$rowOffset * 6 * 18;
+            graphics.renderItem(item, itemX, itemY);
+            graphics.renderItemDecorations(Minecraft.getInstance().font, item, itemX, itemY);
         }
         graphics.pose().popPose();
 
@@ -302,7 +312,28 @@ public abstract class MixinCreativeModeInventoryScreen
     }
 
     @Unique
+    private void modernui$scrollToRow(int visualRow, int rowOffset) {
+        final int rowCount = Math.max(modernui$calculateRowCount(), 0);
+        final int topRow = Mth.clamp(visualRow, 0, rowCount);
+        final int slotRow = Mth.clamp(topRow + rowOffset, 0, rowCount);
+        if (rowCount > 0) {
+            // Keep scrollTo observable for mods that hook it, then overwrite
+            // the slots with integer row indexing below.
+            menu.scrollTo((topRow + 0.5f) / rowCount);
+        }
+        for (int r = 0; r < 5; r++) {
+            for (int c = 0; c < 9; c++) {
+                final Slot slot = menu.slots.get(c + r * 9);
+                final int index = c + (r + slotRow) * 9;
+                final ItemStack stack = index >= 0 && index < menu.items.size()
+                        ? menu.items.get(index) : ItemStack.EMPTY;
+                slot.container.setItem(slot.getContainerSlot(), stack);
+            }
+        }
+    }
+
+    @Unique
     private int modernui$calculateRowCount() {
-        return Mth.positiveCeilDiv(menu.items.size(), 9) - 5;
+        return Math.max(Mth.positiveCeilDiv(menu.items.size(), 9) - 5, 0);
     }
 }

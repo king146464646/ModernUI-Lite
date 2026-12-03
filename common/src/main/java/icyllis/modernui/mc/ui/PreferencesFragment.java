@@ -32,15 +32,11 @@ import icyllis.modernui.fragment.Fragment;
 import icyllis.modernui.graphics.Color;
 import icyllis.modernui.graphics.MathUtil;
 import icyllis.modernui.graphics.drawable.BuiltinIconDrawable;
-import icyllis.modernui.graphics.drawable.ColorDrawable;
-import icyllis.modernui.graphics.drawable.RippleDrawable;
 import icyllis.modernui.graphics.drawable.StateListDrawable;
-import icyllis.modernui.graphics.text.FontFamily;
 import icyllis.modernui.mc.Config;
 import icyllis.modernui.mc.ConfigItem;
 import icyllis.modernui.mc.ModernUIClient;
 import icyllis.modernui.mc.ModernUIMod;
-import icyllis.modernui.mc.MuiModApi;
 import icyllis.modernui.mc.MuiPlatform;
 import icyllis.modernui.mc.UIManager;
 import icyllis.modernui.resources.TypedValue;
@@ -48,7 +44,6 @@ import icyllis.modernui.text.Editable;
 import icyllis.modernui.text.InputFilter;
 import icyllis.modernui.text.Typeface;
 import icyllis.modernui.text.method.DigitsInputFilter;
-import icyllis.modernui.util.ColorStateList;
 import icyllis.modernui.util.DataSet;
 import icyllis.modernui.util.StateSet;
 import icyllis.modernui.view.ContextMenu;
@@ -480,46 +475,14 @@ public class PreferencesFragment extends Fragment {
         {
             var category = createCategoryList(content, null);
 
-            final LinearLayout firstLine = new LinearLayout(context);
-            firstLine.setOrientation(LinearLayout.HORIZONTAL);
-            var dp6 = firstLine.dp(6);
-            {
-                TextView title = new TextView(context);
-                title.setText(I18n.get("modernui.center.font.firstFont"));
-                title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-                title.setTextSize(14);
-
-                var params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, 1);
-                params.gravity = Gravity.CENTER_VERTICAL;
-                params.setMargins(dp6, 0, dp6, 0);
-                firstLine.addView(title, params);
-            }
             Runnable onFontChanged;
             {
-                TextView value = new TextView(context);
                 onFontChanged = () -> {
-                    if (ModernUIClient.isVanillaFontSelected()) {
-                        value.setText(I18n.get("modernui.center.font.defaultFont"));
-                    } else {
-                        FontFamily first = ModernUIClient.getInstance().getFirstFontFamily();
-                        if (first != null) {
-                            value.setText(first.getFamilyName(value.getTextLocale()));
-                        } else {
-                            value.setText("NONE");
-                        }
-                    }
                     updateShadowOffsetOption();
                     updateResourcePackFontOption();
                     updateResourcePackEmojiOption();
                 };
                 onFontChanged.run();
-                value.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
-                value.setTextSize(14);
-
-                var params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-                params.gravity = Gravity.CENTER_VERTICAL;
-                params.setMargins(dp6, 0, dp6, 0);
-                firstLine.addView(value, params);
             }
 
             var accordion = new PreferredFontAccordion(
@@ -527,20 +490,7 @@ public class PreferencesFragment extends Fragment {
                     mOnClientConfigChanged,
                     onFontChanged
             );
-            firstLine.setOnClickListener(
-                    accordion
-            );
-            firstLine.setOnCreateContextMenuListener(
-                    accordion
-            );
-            TypedValue value = new TypedValue();
-            context.getTheme().resolveAttribute(R.ns, R.attr.colorControlHighlight, value, true);
-            firstLine.setBackground(new RippleDrawable(ColorStateList.valueOf(value.data), null,
-                    new ColorDrawable(~0)));
-
-            firstLine.setMinimumHeight(firstLine.dp(36));
-            var params = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
-            category.addView(firstLine, params);
+            accordion.open();
 
             {
                 var option = new BooleanOption(context, "modernui.center.font.resourcePackFont",
@@ -548,7 +498,7 @@ public class PreferencesFragment extends Fragment {
                     mOnClientConfigChanged.run();
                     reloadDefaultTypeface(context, null);
                 })
-                        .create(category);
+                        .create(accordion.getContent());
                 mResourcePackFontOption = option;
                 updateResourcePackFontOption();
             }

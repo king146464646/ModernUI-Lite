@@ -28,7 +28,7 @@
 * Add smooth scrolling for the chat interface(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
 * Add smooth scrolling for the Creative Inventory(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
 * Add smooth scrolling for the Hotbar(Thanks "SmajloSlovakian/Minecraft-Smooth-Scrolling")
-
+* Refactor the font selection interface
 
 ### This project fixed:
 * Fix some bugs in the original version

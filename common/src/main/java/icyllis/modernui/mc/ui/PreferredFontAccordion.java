@@ -43,44 +43,52 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
+import java.io.File;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 import static icyllis.modernui.view.ViewGroup.LayoutParams.*;
 
-public class PreferredFontAccordion implements View.OnClickListener,
+public class PreferredFontAccordion implements
         View.OnFocusChangeListener, AdapterView.OnItemSelectedListener,
         View.OnCreateContextMenuListener, MenuItem.OnMenuItemClickListener {
+
+    private static final int MODE_DEFAULT = 0;
+    private static final int MODE_SYSTEM = 1;
+    private static final int MODE_CUSTOM = 2;
 
     final ViewGroup mParent;
     final Runnable mOnChanged;
     final Runnable mOnFontChanged;
 
-    // lazy-init
     LinearLayout mContent;
     EditText mInput;
+    Spinner mModeSpinner;
     Spinner mSpinner;
+    Button mBrowseButton;
     ArrayAdapter<FontFamilyItem> mAdapter;
+    List<FontFamilyItem> mSystemFonts;
 
-    // this callback is registered on a child view of 'parent'
-    // so no weak ref
+    int mMode = MODE_DEFAULT;
+    boolean mUpdatingSelection;
+
     public PreferredFontAccordion(ViewGroup parent, Runnable onChanged, Runnable onFontChanged) {
         mParent = parent;
         mOnChanged = onChanged;
         mOnFontChanged = onFontChanged;
     }
 
-    @Override
-    public void onClick(View v) {
-        if (mContent != null) {
-            // toggle
-            mContent.setVisibility(mContent.getVisibility() == View.GONE
-                    ? View.VISIBLE
-                    : View.GONE);
-            return;
+    public void open() {
+        if (mContent == null) {
+            addContent();
         }
-        addContent();
+    }
+
+    public ViewGroup getContent() {
+        open();
+        return mContent;
     }
 
     private void addContent() {
@@ -88,7 +96,46 @@ public class PreferredFontAccordion implements View.OnClickListener,
         mContent = new LinearLayout(context);
         mContent.setOrientation(LinearLayout.VERTICAL);
         {
+            var layout = createRowLayout(context, "modernui.center.font.chooseFont");
+            layout.setOnCreateContextMenuListener(this);
+
+            var modeSpinner = mModeSpinner = new Spinner(context);
+            modeSpinner.setMinimumWidth(modeSpinner.dp(90));
+            modeSpinner.setAdapter(new ArrayAdapter<>(context, new String[]{
+                    I18n.get("modernui.center.font.mode.default"),
+                    I18n.get("modernui.center.font.mode.system"),
+                    I18n.get("modernui.center.font.mode.custom")
+            }));
+            modeSpinner.setOnItemSelectedListener(this);
+
+            var params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            params.gravity = Gravity.CENTER_VERTICAL;
+            params.setMargins(0, 0, modeSpinner.dp(6), 0);
+            layout.addView(modeSpinner, params);
+
+            var spinner = mSpinner = new Spinner(context);
+            spinner.setMinimumWidth(spinner.dp(180));
+            spinner.setOnItemSelectedListener(this);
+
+            params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            params.gravity = Gravity.CENTER_VERTICAL;
+            layout.addView(spinner, params);
+
+            var button = mBrowseButton = new Button(context, null, R.attr.buttonOutlinedStyle);
+            button.setText(I18n.get("gui.modernui.browseFiles"));
+            button.setTextSize(14);
+            button.setVisibility(View.GONE);
+            button.setOnClickListener(this::openFontFile);
+
+            params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            params.gravity = Gravity.CENTER_VERTICAL;
+            layout.addView(button, params);
+
+            mContent.addView(layout);
+        }
+        {
             var layout = createRowLayout(context, "gui.modernui.configValue");
+            layout.setOnCreateContextMenuListener(this);
             var input = mInput = new EditText(context, null, R.attr.editTextOutlinedStyle);
             input.setText(toDisplayValue(Config.CLIENT.mFirstFontFamily.get()));
             input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
@@ -101,69 +148,29 @@ public class PreferredFontAccordion implements View.OnClickListener,
             layout.addView(input, params);
             mContent.addView(layout);
         }
-        {
-            var layout = createRowLayout(context, "modernui.center.font.chooseFont");
-            var spinner = mSpinner = new Spinner(context);
-            spinner.setMinimumWidth(spinner.dp(300));
-            CompletableFuture.supplyAsync(() -> {
-                var values = FontFamily.getSystemFontMap()
+
+        mMode = detectMode();
+        mUpdatingSelection = true;
+        mModeSpinner.setSelection(mMode, false);
+        mUpdatingSelection = false;
+        updateFontSpinner();
+
+        CompletableFuture.supplyAsync(() -> FontFamily.getSystemFontMap()
                         .values()
                         .stream()
+                        .filter(family -> !ModernUIClient.VANILLA_FONT_FAMILY.equals(family.getFamilyName()))
                         .map(family -> new FontFamilyItem(family.getFamilyName(),
                                 family.getFamilyName(ModernUI.getSelectedLocale())))
                         .sorted()
-                        .collect(Collectors.toList());
-                values.add(0, new FontFamilyItem("\u2026", "\u2026"));
-                return values;
-            }).thenAcceptAsync(values -> {
-                values.add(1, new FontFamilyItem(ModernUIClient.VANILLA_FONT_FAMILY,
-                        I18n.get("modernui.center.font.defaultFont")));
-                mSpinner.setAdapter(mAdapter = new ArrayAdapter<>(mParent.getContext(), values));
-                mSpinner.setOnItemSelectedListener(this);
-                updateSpinnerSelection();
-            }, Core.getUiThreadExecutor());
+                        .collect(Collectors.toList()))
+                .thenAcceptAsync(values -> {
+                    mSystemFonts = values;
+                    if (mMode == MODE_SYSTEM) {
+                        updateFontSpinner();
+                        applyModeValue();
+                    }
+                }, Core.getUiThreadExecutor());
 
-            var params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-            params.gravity = Gravity.CENTER_VERTICAL;
-            layout.addView(spinner, params);
-            mContent.addView(layout);
-        }
-        {
-            var layout = createRowLayout(context, "modernui.center.font.openFontFile");
-            var openFile = new Button(context, null, R.attr.buttonOutlinedStyle);
-            openFile.setText(I18n.get("gui.modernui.browseFiles"));
-            openFile.setTextSize(14);
-            openFile.setOnClickListener(v1 -> CompletableFuture.runAsync(() -> {
-                String path;
-                try (MemoryStack stack = MemoryStack.stackPush()) {
-                    PointerBuffer filters = stack.mallocPointer(4);
-                    stack.nUTF8("*.ttf", true);
-                    filters.put(stack.getPointerAddress());
-                    stack.nUTF8("*.otf", true);
-                    filters.put(stack.getPointerAddress());
-                    stack.nUTF8("*.ttc", true);
-                    filters.put(stack.getPointerAddress());
-                    stack.nUTF8("*.otc", true);
-                    filters.put(stack.getPointerAddress());
-                    filters.rewind();
-                    path = TinyFileDialogs.tinyfd_openFileDialog(null, null,
-                            filters, "TrueType/OpenType Fonts (*.ttf;*.otf;*.ttc;*.otc)", false);
-                }
-                if (path != null) {
-                    v1.post(() -> {
-                        boolean changed = applyNewValue(v1.getContext(), path, mOnFontChanged);
-                        if (changed) {
-                            mInput.setText(path);
-                        }
-                        mSpinner.setSelection(0);
-                    });
-                }
-            }));
-            var params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-            params.gravity = Gravity.CENTER_VERTICAL;
-            layout.addView(openFile, params);
-            mContent.addView(layout);
-        }
         var params = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
         params.setMargins(0, mContent.dp(6), 0, 0);
         mParent.addView(mContent, params);
@@ -200,25 +207,44 @@ public class PreferredFontAccordion implements View.OnClickListener,
     public void onFocusChange(View v, boolean hasFocus) {
         if (v == mInput) {
             if (!hasFocus) {
-                EditText v1 = (EditText) v;
-                String newValue = toConfigValue(v1.getText().toString());
-                applyNewValue(v1.getContext(), newValue, () -> {
-                    mOnFontChanged.run();
-                    updateSpinnerSelection();
-                });
+                EditText input = (EditText) v;
+                String newValue = toConfigValue(input.getText().toString());
+                if (!isValidFontValue(newValue)) {
+                    input.setText(toDisplayValue(Config.CLIENT.mFirstFontFamily.get()));
+                    return;
+                }
+                if (applyNewValue(input.getContext(), newValue, mOnFontChanged)) {
+                    refreshMode();
+                }
             }
         }
     }
 
     @Override
     public void onItemSelected(@NonNull AdapterView<?> parent, View view, int position, long id) {
-        if (position == 0) {
+        if (mUpdatingSelection) {
             return;
         }
-        String newValue = mAdapter.getItem(position).rootName;
-        boolean changed = applyNewValue(view.getContext(), newValue, mOnFontChanged);
-        if (changed) {
-            mInput.setText(toDisplayValue(newValue));
+        if (parent == mModeSpinner) {
+            if (position == mMode) {
+                return;
+            }
+            if (position == MODE_CUSTOM) {
+                mUpdatingSelection = true;
+                mModeSpinner.setSelection(mMode, false);
+                mUpdatingSelection = false;
+                openFontFile(mModeSpinner);
+                return;
+            }
+            mMode = position;
+            updateFontSpinner();
+            applyModeValue();
+        } else if (parent == mSpinner && mMode == MODE_SYSTEM && mAdapter != null &&
+                position >= 0 && position < mAdapter.getCount()) {
+            String newValue = mAdapter.getItem(position).rootName;
+            if (applyNewValue(mSpinner.getContext(), newValue, mOnFontChanged)) {
+                mInput.setText(toDisplayValue(newValue));
+            }
         }
     }
 
@@ -234,45 +260,184 @@ public class PreferredFontAccordion implements View.OnClickListener,
     @Override
     public boolean onMenuItemClick(MenuItem item) {
         if (item.getItemId() == PreferencesFragment.ID_RESET_TO_DEFAULT) {
-
             String newValue = Config.CLIENT.mFirstFontFamily.getDefault();
-            boolean changed = applyNewValue(mInput.getContext(), newValue, () -> {
-                mOnFontChanged.run();
-                updateSpinnerSelection();
-            });
-            if (changed) {
+            if (applyNewValue(mInput.getContext(), newValue, mOnFontChanged)) {
                 mInput.setText(toDisplayValue(newValue));
+                refreshMode();
             }
-
             return true;
         }
         return false;
     }
 
-    private void updateSpinnerSelection() {
-        if (mAdapter == null || mSpinner == null) {
+    private void refreshMode() {
+        if (mModeSpinner == null) {
             return;
         }
-        if (ModernUIClient.VANILLA_FONT_FAMILY.equals(Config.CLIENT.mFirstFontFamily.get())) {
-            for (int i = 1; i < mAdapter.getCount(); i++) {
-                if (ModernUIClient.VANILLA_FONT_FAMILY.equals(mAdapter.getItem(i).rootName)) {
-                    mSpinner.setSelection(i);
+        mMode = detectMode();
+        mUpdatingSelection = true;
+        mModeSpinner.setSelection(mMode, false);
+        mUpdatingSelection = false;
+        updateFontSpinner();
+    }
+
+    private void updateFontSpinner() {
+        if (mSpinner == null) {
+            return;
+        }
+        final Context context = mSpinner.getContext();
+        final String value = Config.CLIENT.mFirstFontFamily.get();
+        final boolean custom = mMode == MODE_CUSTOM;
+        mSpinner.setVisibility(custom ? View.GONE : View.VISIBLE);
+        mBrowseButton.setVisibility(custom ? View.VISIBLE : View.GONE);
+        mUpdatingSelection = true;
+        switch (mMode) {
+            case MODE_DEFAULT -> {
+                mAdapter = null;
+                mSpinner.setAdapter(new ArrayAdapter<>(context, List.of(
+                        new FontFamilyItem(ModernUIClient.VANILLA_FONT_FAMILY,
+                                I18n.get("modernui.center.font.defaultFont")))));
+                mSpinner.setSelection(0, false);
+                setFontSpinnerEnabled(false);
+            }
+            case MODE_SYSTEM -> {
+                if (mSystemFonts == null || mSystemFonts.isEmpty()) {
+                    mAdapter = null;
+                    mSpinner.setAdapter(new ArrayAdapter<>(context, List.of(
+                            new FontFamilyItem(value, value))));
+                    mSpinner.setSelection(0, false);
+                    setFontSpinnerEnabled(false);
+                } else {
+                    mAdapter = new ArrayAdapter<>(context, mSystemFonts);
+                    mSpinner.setAdapter(mAdapter);
+                    int index = findSystemFontIndex(value);
+                    mSpinner.setSelection(index < 0 ? 0 : index, false);
+                    setFontSpinnerEnabled(true);
+                }
+            }
+            case MODE_CUSTOM -> mAdapter = null;
+        }
+        mUpdatingSelection = false;
+    }
+
+    private void applyModeValue() {
+        switch (mMode) {
+            case MODE_DEFAULT -> {
+                String value = Config.CLIENT.mFirstFontFamily.getDefault();
+                if (applyNewValue(mInput.getContext(), value, mOnFontChanged)) {
+                    mInput.setText(toDisplayValue(value));
+                }
+            }
+            case MODE_SYSTEM -> {
+                if (mSystemFonts == null || mSystemFonts.isEmpty()) {
                     return;
+                }
+                int index = findSystemFontIndex(Config.CLIENT.mFirstFontFamily.get());
+                if (index < 0) {
+                    index = 0;
+                }
+                String value = mSystemFonts.get(index).rootName;
+                if (applyNewValue(mInput.getContext(), value, mOnFontChanged)) {
+                    mInput.setText(toDisplayValue(value));
                 }
             }
         }
-        FontFamily first = ModernUIClient.getInstance().getFirstFontFamily();
-        if (first != null) {
-            String firstName = first.getFamilyName();
-            for (int i = 1; i < mAdapter.getCount(); i++) {
-                var candidate = mAdapter.getItem(i);
-                if (candidate.rootName.equalsIgnoreCase(firstName)) {
-                    mSpinner.setSelection(i);
-                    return;
+    }
+
+    private void setFontSpinnerEnabled(boolean enabled) {
+        ThemeControl.setViewAndChildrenEnabled(mSpinner, enabled);
+    }
+
+    private int findSystemFontIndex(String value) {
+        if (mSystemFonts == null) {
+            return -1;
+        }
+        for (int i = 0; i < mSystemFonts.size(); i++) {
+            if (mSystemFonts.get(i).rootName.equalsIgnoreCase(value)) {
+                return i;
+            }
+        }
+        FontFamily family = FontFamily.getSystemFontWithAlias(value);
+        if (family != null) {
+            String familyName = family.getFamilyName();
+            for (int i = 0; i < mSystemFonts.size(); i++) {
+                if (mSystemFonts.get(i).rootName.equalsIgnoreCase(familyName)) {
+                    return i;
                 }
             }
         }
-        mSpinner.setSelection(0);
+        return -1;
+    }
+
+    private void openFontFile(View anchor) {
+        CompletableFuture.runAsync(() -> {
+            String path;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                PointerBuffer filters = stack.mallocPointer(4);
+                stack.nUTF8("*.ttf", true);
+                filters.put(stack.getPointerAddress());
+                stack.nUTF8("*.otf", true);
+                filters.put(stack.getPointerAddress());
+                stack.nUTF8("*.ttc", true);
+                filters.put(stack.getPointerAddress());
+                stack.nUTF8("*.otc", true);
+                filters.put(stack.getPointerAddress());
+                filters.rewind();
+                path = TinyFileDialogs.tinyfd_openFileDialog(null, null,
+                        filters, "TrueType/OpenType Fonts (*.ttf;*.otf;*.ttc;*.otc)", false);
+            }
+            if (path != null) {
+                anchor.post(() -> {
+                    applyNewValue(anchor.getContext(), path, mOnFontChanged);
+                    mInput.setText(toDisplayValue(path));
+                    mMode = MODE_CUSTOM;
+                    mUpdatingSelection = true;
+                    mModeSpinner.setSelection(MODE_CUSTOM, false);
+                    mUpdatingSelection = false;
+                    updateFontSpinner();
+                });
+            }
+        });
+    }
+
+    private static int detectMode() {
+        String value = Config.CLIENT.mFirstFontFamily.get();
+        if (value == null || value.isEmpty() || ModernUIClient.VANILLA_FONT_FAMILY.equals(value)) {
+            return MODE_DEFAULT;
+        }
+        if (isSystemFont(value)) {
+            return MODE_SYSTEM;
+        }
+        return MODE_CUSTOM;
+    }
+
+    private static boolean isSystemFont(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        if (FontFamily.getSystemFontWithAlias(value) != null) {
+            return true;
+        }
+        for (FontFamily family : FontFamily.getSystemFontMap().values()) {
+            if (family.getFamilyName().equalsIgnoreCase(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isValidFontValue(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        if (ModernUIClient.VANILLA_FONT_FAMILY.equals(value)) {
+            return true;
+        }
+        File file = new File(value.replaceAll("\\\\", "/"));
+        if (file.isFile()) {
+            return true;
+        }
+        return isSystemFont(value);
     }
 
     private static String toDisplayValue(String configValue) {
@@ -294,6 +459,17 @@ public class PreferredFontAccordion implements View.OnClickListener,
         return stripped;
     }
 
+    private boolean applyNewValue(Context context, @NonNull String newValue,
+                                  Runnable onFontChanged) {
+        if (!newValue.equals(Config.CLIENT.mFirstFontFamily.get())) {
+            Config.CLIENT.mFirstFontFamily.set(newValue);
+            mOnChanged.run();
+            PreferencesFragment.reloadDefaultTypeface(context, onFontChanged);
+            return true;
+        }
+        return false;
+    }
+
     public record FontFamilyItem(String rootName, String localeName)
             implements Comparable<FontFamilyItem> {
 
@@ -306,16 +482,5 @@ public class PreferredFontAccordion implements View.OnClickListener,
         public int compareTo(@NonNull FontFamilyItem o) {
             return localeName.compareTo(o.localeName);
         }
-    }
-
-    private boolean applyNewValue(Context context, @NonNull String newValue,
-                                  Runnable onFontChanged) {
-        if (!newValue.equals(Config.CLIENT.mFirstFontFamily.get())) {
-            Config.CLIENT.mFirstFontFamily.set(newValue);
-            mOnChanged.run();
-            PreferencesFragment.reloadDefaultTypeface(context, onFontChanged);
-            return true;
-        }
-        return false;
     }
 }

@@ -121,9 +121,10 @@
   "modernui.center.text.bidiHeuristicAlgo": "Біді евристичний алгоритм тексту",
   "modernui.center.text.cacheLifespan": "Тривалість життя кешу компонування",
   "modernui.center.text.rehashThreshold": "Поріг рехешування кешу",
-  "modernui.center.font.firstFont": "Переважний шрифт",
   "modernui.center.font.chooseFont": "Виберіть шрифт…",
-  "modernui.center.font.openFontFile": "Відкрити файл шрифту",
+  "modernui.center.font.mode.default": "За замовчуванням",
+  "modernui.center.font.mode.system": "Системний",
+  "modernui.center.font.mode.custom": "Користувацький",
   "modernui.center.font.fallbackFonts": "Список шрифтів заміни",
   "modernui.center.font.fallbackFonts.tooltip": "Набір запасних сімейств шрифтів для списку шрифтів за замовчуванням.\nПідтримуються винесені шрифти (TrueType/OpenType), кожен рядок може містити один з наступних двох випадків:\n1) Назва сімейства шрифтів англійською мовою для зареєстрованих шрифтів, наприклад, SeoEI: Segoe UI\n2) Абсолютний шлях для файлів шрифтів на вашому комп'ютері, наприклад: D:/Fonts/Andy Bold.ttf\nЗверніть увагу, що для шрифту TTC/OTC рекомендується зареєструвати його і вибрати одну з сімейств шрифтів. Інакше буде використано лише першу сім'ю шрифтів з колекції.",
   "modernui.center.font.resourcePackFont": "Шрифти з ресурспаків",
@@ -167,6 +168,7 @@
   "gui.modernui.dont_show_again": "Більше не показувати",
   "gui.modernui.preset_s": "Заздалегідь встановлений %s",
   "gui.modernui.configValue": "Значення конфігурації",
+  "gui.modernui.browseFiles": "Огляд файлів",
   "gui.modernui.restart_to_work": "Перезапустіть гру, щоб налаштування набули чинності",
   "gui.modernui.font_reloaded": "Перезавантажено список шрифтів за замовчуванням"
 }
